@@ -1,6 +1,50 @@
 # Project progress
 
-## Current stage — layered homepage pocket, bookmark depth, and denser artwork layouts
+## Current stage — chronological notebook, featured gallery, and focused viewer
+
+Implemented the latest scoped refinement using current artwork records. The homepage composition, pocket/profile/contact/résumé content, artwork files and missing material were left alone. No dependencies, source-image optimization, metadata invention, commit, push or deployment was added.
+
+### Notebook chronology and composition
+
+- `chronologicalArtworks` in `src/lib/artworkOrder.ts` provides one stable year comparator: newest first, tied years in source order, null years last in their original order. No months/days, filenames, upload times or filesystem timestamps are used.
+- `buildReadingPlan` in `src/data/bookLayout.ts` sorts each complete section **before** pagination. The same comparator drives notebook-origin viewer order. Every interior work appears once, with stable artwork IDs as anchors across desktop/phone projections. The unchanged homepage collage remains exempt.
+- The result is **5 desktop spreads / 13 phone pages**: unchanged opening; three paintings spreads; Drawings. Paintings use **1 / 1 / 2 / 2 / 2 / 1** works per physical page. The newest two works get a page each; later chronological neighbors form balanced portrait pairs or stacked landscapes. The geometric studies remain in their actual 2022 positions rather than the opening painting spread.
+- Actual order: gold self-portrait (2025); Fleeting eternity, Colorful abstract, The color of laughter (2024, source tie order); landscape and older-woman portrait (2023); Masquerade and both acrylic studies (2022, source tie order). Drawings remain Silver (2023), Sisters (2022). No stored titles or years were rewritten.
+- Section jumps, boundaries, page turns, counters, progress segments and responsive anchors derive from this plan. Phones retain individual chronological artwork pages. A future odd section is balanced without duplication; a single-work section can have a blank, inaccessible paper verso rather than a public placeholder.
+- Interior headings use one consistent compact treatment, one visible section heading per desktop spread and useful year labels. Phone pages keep section context. Generic “Colour & light” / “Studies & observations” subtitles were removed. Desktop metadata is 14 px and titles at least 16 px; captions and image-fitting remain tightly paired and clear of the binding/page edges.
+- `src/data/sections.ts` maps the existing `sketches` key to visible **Drawings** consistently across tabs, filters, page labels, announcements and viewer. The homepage’s existing personal copy is untouched. The browsing hint is “Scroll sideways or use the arrows.” and the internal All works button has no external-link arrow.
+
+### Independent gallery ordering and media
+
+- **Featured first** is the gallery/reset default. It reuses `featuredArtworkIds` from the unchanged homepage plan (Fleeting eternity, Silver, Masquerade), then appends all remaining artworks in their original stable source order. Every ID appears exactly once, including after filtering. Newest first and Oldest first remain available and preserve tied/null-year rules.
+- Medium choices now derive from every actual nonempty label, including **Mixed Media**. `normalizeMedium` only trims/collapses whitespace and normalizes casing for matching; display metadata stays unchanged. No whitelist, support stripping, filename inference or category guessing is applied. Relevant choices reset incompatible selections when sections change.
+- Gallery filtering/sorting affects only results and gallery-origin detail navigation, never the notebook plan, position or progress. Reset consistently restores All sections/media/years and Featured first. Existing empty-state, result-count and scroll/focus restoration behavior remains.
+- The header/title is substantially smaller, filter controls are compact and readable, outer padding is reduced, captions use consistent serif titles plus readable year text, and natural-ratio images retain orderly responsive gutters/incomplete rows. The existing measured grid and cleanup behavior are retained.
+
+### Viewer and returns
+
+- Basic title/medium/year information uses a narrow 230–260 px desktop column, leaving more room for the image. Existing notes/process material use a wider internally scrolling information column. No missing description, attribution, dimensions or process material was filled in.
+- The narrow paper border follows the image itself; the larger scrollable inspection area has no oversized blank paper frame. Fit, zoom, native panning/scrolling, reset-on-next and complete aspect-ratio-preserving images remain intact.
+- Gallery-origin details provide explicit **Back to All Works**. That action, Close and Escape restore the original filters, ordering, exact scroll and originating artwork focus. Gallery Back to book then returns to the notebook. Book-origin details provide Back to book and retain the same spread/opener while previous/next follows the chronological section order.
+
+### Preservation and validation
+
+- SHA-256 comparison found **0 changed files across 22 protected paths**: `artworks.ts`, `site.ts`, About/pocket/dialog components, `BookEngine.tsx`, the shared Artwork component, and all 11 JPEG originals / 3 retained development SVGs. Resolutions, compression/file sizes and optional metadata fields are preserved.
+- Source comparisons confirm identical Welcome/Collected component bodies and identical desktop, phone and narrow-phone homepage decorative CSS. Desktop/phone welcome-page crops also matched the pre-edit captures exactly. The unchanged collage IDs, markup, styles and assets were reviewed in before/after screenshots; this is a composition check, not a claim of identical JPEG rasterization in every browser capture.
+- `npm run lint` — passed with no warnings.
+- `npm run typecheck` — passed independently.
+- `npm run build` — passed TypeScript and the Vite production build, using the documented portable Node runtime.
+- `npm test` — **23 passed**, covering complete chronological sections before/across pagination, stable tied/undated fixtures, exact interior coverage, section/spread/phone anchors, featured/default ordering, Mixed Media and whitespace/case normalization, reset behavior, overlay context, gestures and image fitting.
+- `npm run test:browser` — **50 passed in the full Chrome run**, including new chronology/visual sequence/font-size checks, all-artwork notebook viewer navigation, Featured first and Mixed Media, explicit return destinations and exact gallery context, compact/extended viewer fitting, plus existing page turns, bookmark depth, progress, phone swipes, resizing, reduced motion, About, focus, empty/incomplete galleries and lifecycle cleanup. Tests that assumed unconfigured contact data now derive their expectations from the existing profile without changing it.
+- After the final viewer-only image-border adjustment, the production build passed again and **all 15 chronology/gallery/viewer checks passed in a targeted rerun**. Zoom assertions use unrounded DOM bounds so exact 2× scaling is checked without integer `clientWidth` rounding errors.
+- Desktop visual review: first/newest painting spread, paired 2024/2023 spread, older 2022 spread, compact Featured-first gallery and image-focused viewer. Responsive bounds remain covered at **1920×920, 1440×900, 1366×768, 390×844**, gallery widths 1440/1024/390/320, and the 1440×560 short-window fallback. Screenshots are automated Chrome captures inspected separately from assertions; no physical-device session is claimed.
+- `git diff --check` passed. Review artifacts are ignored under `.tools/chronology-*.png`, `.tools/home-*-before/after-*.png` and `test-results/`; source files remain uncommitted and unpushed.
+
+All requested functional work is implemented. Actual hardware touch/trackpad testing, Safari/Firefox, screen readers and high zoom remain manual review. Image optimization and supplying missing artwork/profile material remain outside this scope. Next: review the chronological compositions and return flow in the local preview; deployment is a separate action.
+
+Suggested commit after review: `feat: order notebook chronologically and refine collection browsing`.
+
+## Previous stage — layered homepage pocket, bookmark depth, and denser artwork layouts
 
 Implemented the latest refinement request using the existing React components, HTML sheet-turn engine, shared profile dialog, and original artwork records. This supersedes the cleaner opening presentation and the earlier fixed 5-spread reading plan. No dependencies, commits, pushes, or deployments were added.
 

@@ -26,7 +26,7 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768], [390, 844]
   test(`book, tabs and navigation fit ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    for (const section of ['Home', 'Paintings', 'Sketches']) {
+    for (const section of ['Home', 'Paintings', 'Drawings']) {
       await page.getByRole('button', { name: section, exact: true }).click()
       await settled(page)
       const size = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth, overflow: getComputedStyle(document.body).overflow }))
@@ -59,7 +59,7 @@ test('short windows retain readable proportions and allow ordinary vertical scro
   await page.getByRole('button', { name: 'Next page' }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('button', { name: 'Next page' })).toBeInViewport()
   await page.getByRole('button', { name: 'Next page' }).click()
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
 })
 
 test('forward/back faces are paired correctly and cover, hinge and tabs remain anchored', async ({ page }) => {
@@ -72,7 +72,7 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await expect(page.locator('.page-counter')).toHaveText(`Spread 1 of ${spreads.length}`)
   await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'collected')
-  await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'painting-studies')
+  await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'self-portrait-in-gold')
   expect(await page.locator('.turn-leaf').evaluate((element) => getComputedStyle(element).transform)).toContain('matrix3d')
   expect(await book(page).boundingBox()).toEqual(before)
   expect(await page.locator('.book-tabs').boundingBox()).toEqual(tabs)
@@ -81,11 +81,11 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await freeze(page, 510)
   await page.screenshot({ path: 'test-results/m2-back-face.png' })
   await finish(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
   await expect(page.locator('.page-counter')).toHaveText(`Spread 2 of ${spreads.length}`)
   await page.getByRole('button', { name: 'Previous page' }).click()
   await freeze(page)
-  await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'painting-studies')
+  await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'self-portrait-in-gold')
   await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'collected')
   await finish(page)
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
@@ -98,13 +98,13 @@ test('busy navigation drops repeated keyboard and section requests without a que
   await freeze(page)
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('End')
-  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await finish(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'silver')
 })
 
@@ -119,7 +119,7 @@ test('a horizontal wheel burst plus inertia produces one turn; a new burst can t
       await new Promise((resolve) => setTimeout(resolve, 40))
     }
   })
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
   await settled(page)
   // A deliberate quiet gap defines a new gesture, independent of animation time.
   await page.waitForTimeout(300)
@@ -138,7 +138,7 @@ test('vertical wheels, zoom, artwork taps, contact and text selection keep their
   await page.locator('.artwork img').first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
   await page.locator('.artwork-title').first().evaluate((element) => {
     const range = document.createRange()
     range.selectNodeContents(element)
@@ -146,7 +146,7 @@ test('vertical wheels, zoom, artwork taps, contact and text selection keep their
     window.getSelection()?.addRange(range)
   })
   expect(await wheel(page, 120)).toBeTruthy()
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
 })
 
 test('resizing mid-turn cancels the pending request and retains the confirmed anchor', async ({ page }) => {
@@ -175,8 +175,8 @@ test('reduced motion is immediate, including a preference change during a turn',
   await freeze(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await settled(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
-  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'silver')
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
   await page.getByRole('button', { name: 'Home', exact: true }).click()
@@ -206,9 +206,9 @@ test.describe('single-owner phone touches', () => {
     await page.locator('.artwork img').tap()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
+    await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
     await swipe(page, 285, 340, 90, 342)
-    await expect(position(page)).toHaveAttribute('data-position', 'masquerade')
+    await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
     await expect(page.locator('.page-counter')).toHaveText('04 / 13')
   })
   test('vertical touches and a swipe starting on contact do not turn', async ({ page }) => {

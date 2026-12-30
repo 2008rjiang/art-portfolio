@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { artworks, developmentArtworks } from '../src/data/artworks.ts'
-import { pages } from '../src/data/bookLayout.ts'
+import { pages, featuredArtworkIds } from '../src/data/bookLayout.ts'
 import { collectionMedia, collectionResults, collectionYears, defaultFilters, normalizeMedium, sectionOrder, updateCollectionFilters } from '../src/lib/collection.ts'
 import type { Artwork } from '../src/data/artworks.ts'
 
@@ -29,11 +29,11 @@ const fixture: Artwork[] = [
   { ...artworks[0], id: 'f', section: 'paintings', medium: 'Oil', year: 2022 },
 ]
 
-test('confirmed medium labels normalize conservatively without filename inference', () => {
-  for (const [label, expected] of [['Oil on canvas', 'Oil'], ['  OIL  on linen ', 'Oil'], ['Acrylic', 'Acrylic'], ['Charcoal on paper', 'Charcoal'], ['Graphite pencil', 'Pencil'], ['Pencil on paper', 'Pencil']]) {
+test('actual medium labels normalize whitespace/case while retaining mixed and unknown media', () => {
+  for (const [label, expected] of [['Oil on canvas', 'oil on canvas'], ['  OIL  on linen ', 'oil on linen'], ['Acrylic', 'acrylic'], ['Charcoal on paper', 'charcoal on paper'], ['Graphite pencil', 'graphite pencil'], ['Mixed  MEDIA', 'mixed media'], ['Oil / Acrylic', 'oil / acrylic']]) {
     assert.equal(normalizeMedium(label), expected)
   }
-  for (const label of [null, '', 'Mixed Media', 'Oil pastel', 'Oil / Acrylic', 'Charcoal and Pencil', 'Graphite', 'Pastel on paper', 'oil painting.jpg']) {
+  for (const label of [null, '', '   \t ']) {
     assert.equal(normalizeMedium(label), null)
   }
 })
@@ -41,15 +41,16 @@ test('confirmed medium labels normalize conservatively without filename inferenc
 test('newest/oldest sorting is stable within years and keeps null years last without mutating records', () => {
   const source = [...fixture, { ...fixture[0], year: 2030 }]
   const before = structuredClone(source)
-  assert.deepEqual(collectionResults(source, defaultFilters).map((item) => item.id), ['b', 'a', 'c', 'f', 'd', 'e'])
+  assert.deepEqual(collectionResults(source, { ...defaultFilters, order: 'newest' }).map((item) => item.id), ['b', 'a', 'c', 'f', 'd', 'e'])
   assert.deepEqual(collectionResults(source, { ...defaultFilters, order: 'oldest' }).map((item) => item.id), ['f', 'a', 'c', 'b', 'd', 'e'])
   assert.deepEqual(source, before)
   assert.deepEqual(collectionYears(fixture), [2025, 2024, 2022])
 })
 
-test('medium, year and section filters combine and keep mixed/unknown works accessible through All', () => {
-  assert.deepEqual(collectionResults(fixture, { ...defaultFilters, medium: 'Oil' }).map((item) => item.id), ['a', 'f'])
-  assert.deepEqual(collectionResults(fixture, { ...defaultFilters, medium: 'Oil', year: 2024 }).map((item) => item.id), ['a'])
+test('medium, year and section filters combine and include Mixed Media as a real option', () => {
+  assert.deepEqual(collectionResults(fixture, { ...defaultFilters, medium: 'oil on canvas' }).map((item) => item.id), ['a'])
+  assert.deepEqual(collectionResults(fixture, { ...defaultFilters, medium: 'oil', year: 2022 }).map((item) => item.id), ['f'])
+  assert.deepEqual(collectionResults(fixture, { ...defaultFilters, medium: 'mixed media' }).map((item) => item.id), ['e'])
   assert.deepEqual(collectionResults(fixture, { ...defaultFilters, section: 'sketches', year: 'undated' }).map((item) => item.id), ['d'])
   assert.deepEqual(collectionResults(fixture, { ...defaultFilters, year: 'undated' }).map((item) => item.id), ['d', 'e'])
   assert.equal(collectionResults(fixture, { ...defaultFilters, section: 'sketches', year: 2025 }).length, 0)
@@ -57,17 +58,30 @@ test('medium, year and section filters combine and keep mixed/unknown works acce
 })
 
 test('section changes reset incompatible media while retaining compatible filters and order', () => {
-  assert.deepEqual(collectionMedia(fixture, 'all'), ['Oil', 'Acrylic', 'Charcoal', 'Pencil'])
-  assert.deepEqual(collectionMedia(fixture, 'paintings'), ['Oil', 'Acrylic'])
-  assert.deepEqual(collectionMedia(fixture, 'sketches'), ['Charcoal', 'Pencil'])
-  const filters = { ...defaultFilters, section: 'paintings' as const, medium: 'Acrylic' as const, year: 2024, order: 'oldest' as const }
+  assert.deepEqual(collectionMedia(fixture, 'all').map((item) => item.label), ['Acrylic', 'Charcoal on paper', 'Graphite pencil', 'Mixed Media', 'Oil', 'Oil on canvas'])
+  assert.deepEqual(collectionMedia(fixture, 'paintings').map((item) => item.label), ['Acrylic', 'Mixed Media', 'Oil', 'Oil on canvas'])
+  assert.deepEqual(collectionMedia(fixture, 'sketches').map((item) => item.label), ['Charcoal on paper', 'Graphite pencil'])
+  const filters = { ...defaultFilters, section: 'paintings' as const, medium: 'acrylic', year: 2024, order: 'oldest' as const }
   assert.deepEqual(updateCollectionFilters(fixture, filters, { section: 'sketches' }), { ...filters, section: 'sketches', medium: 'all' })
-  assert.equal(updateCollectionFilters(fixture, filters, { section: 'all' }).medium, 'Acrylic')
-  assert.equal(filters.medium, 'Acrylic')
+  assert.equal(updateCollectionFilters(fixture, filters, { section: 'all' }).medium, 'acrylic')
+  assert.equal(filters.medium, 'acrylic')
+  const variants = [...fixture, { ...fixture[0], id: 'variant', medium: ' OIL  on CANVAS ' }, { ...fixture[0], id: 'blank', medium: ' ' }]
+  assert.equal(collectionMedia(variants, 'all').filter((item) => item.value === 'oil on canvas').length, 1)
+  assert.deepEqual(collectionResults(variants, { ...defaultFilters, medium: 'oil on canvas' }).map((item) => item.id), ['a', 'variant'])
+})
+
+test('gallery defaults feature the exact homepage sequence, then stable remaining records once', () => {
+  const source = [...artworks, artworks[0]]
+  const result = collectionResults(source, defaultFilters).map((item) => item.id)
+  assert.equal(defaultFilters.order, 'featured')
+  assert.deepEqual(result, [...featuredArtworkIds, ...artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id)).map((item) => item.id)])
+  assert.equal(new Set(result).size, artworks.length)
+  assert.deepEqual(collectionResults(source, { ...defaultFilters, section: 'sketches' }).map((item) => item.id), ['silver', 'sisters'])
 })
 
 test('book detail order is confined to the selected artwork section', () => {
   assert.deepEqual(sectionOrder(artworks, 'sisters'), ['silver', 'sisters'])
   assert.equal(sectionOrder(artworks, 'masquerade').length, 9)
+  assert.deepEqual(sectionOrder(fixture, 'a'), ['b', 'a', 'f', 'e'])
   assert.deepEqual(sectionOrder(artworks, 'does-not-exist'), [])
 })

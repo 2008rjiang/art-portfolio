@@ -2,7 +2,7 @@ import type { BookPagePlan, BookSection } from '../../data/bookLayout'
 import { site } from '../../data/site'
 import { Artwork } from '../Artwork'
 import { AboutCard } from '../AboutCard'
-import { BotanicalDoodle, PencilDoodle } from '../Decorations'
+import { BotanicalDoodle } from '../Decorations'
 import { PaperNote } from '../PaperNote'
 
 function WelcomePage() {
@@ -37,8 +37,8 @@ function ArtworkPage({ plan }: { plan: BookPagePlan }) {
   const studies = plan.kind === 'studies'
   return <div className={`art-composition ${plan.section}-composition ${studies ? 'studies-composition' : 'feature-composition'} composition-${plan.composition ?? 'feature'}`}>
     <header className={`page-heading ${plan.headingStyle === 'context' ? 'context-heading' : 'primary-heading'}`}>
-      <div><h2>{plan.heading}</h2><span className="eyebrow">{plan.section === 'paintings' ? 'COLOUR & LIGHT' : 'STUDIES & OBSERVATIONS'}</span></div>
-      {plan.headingStyle !== 'context' && <PencilDoodle />}
+      <h2 className={plan.headingStyle === 'context' ? 'sr-only' : undefined}>{plan.heading}</h2>
+      <span className="page-years">{plan.yearLabel}</span>
     </header>
     <div className="composed-artworks">
       {plan.artworkIds.map((id) => <Artwork key={id} id={id} className="taped" />)}
@@ -48,7 +48,7 @@ function ArtworkPage({ plan }: { plan: BookPagePlan }) {
 }
 
 export function BookPage({ plan, side }: { plan: BookPagePlan; side: number; onSelect: (section: BookSection) => void }) {
-  return <section className={`book-page page-${side === 0 ? 'left' : 'right'} page-${plan.kind}`} data-page-id={plan.id} aria-label={plan.kind === 'welcome' ? 'Welcome to Rachel’s sketchbook' : plan.kind === 'collage' ? 'Collected illustrations' : `${plan.heading}: ${plan.artworkIds.length > 1 ? 'studies' : 'featured artwork'}`}>
-    {plan.kind === 'welcome' ? <WelcomePage /> : plan.kind === 'collage' ? <CollectedPage artworkIds={plan.artworkIds} /> : <ArtworkPage plan={plan} />}
+  return <section className={`book-page page-${side === 0 ? 'left' : 'right'} page-${plan.kind}`} data-page-id={plan.id} aria-hidden={plan.kind === 'verso' ? true : undefined} aria-label={plan.kind === 'welcome' ? 'Welcome to Rachel’s sketchbook' : plan.kind === 'collage' ? 'Collected illustrations' : `${plan.heading}, ${plan.yearLabel}`}>
+    {plan.kind === 'verso' ? null : plan.kind === 'welcome' ? <WelcomePage /> : plan.kind === 'collage' ? <CollectedPage artworkIds={plan.artworkIds} /> : <ArtworkPage plan={plan} />}
   </section>
 }

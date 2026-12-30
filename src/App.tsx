@@ -68,7 +68,7 @@ export default function App() {
           returnFocus.current = event.currentTarget
           engine.current?.cancelPendingTurn()
           overlayDispatch({ type: 'collection' })
-        }}>All works <span aria-hidden="true">↗</span></button>
+        }}>All works</button>
       </nav>
     </header>
     <main className="book-area" id="sketchbook" tabIndex={-1} aria-label={`${site.name}’s art portfolio`}>
@@ -84,7 +84,7 @@ export default function App() {
           ? <BookProgress spreads={spreads} currentIndex={view.index} locked={busy} onSelect={(spreadId) => dispatch({ type: 'spread', spreadId })} />
           : <span className="page-counter">{String(view.index + 1).padStart(2, '0')} <span>/</span> {String(view.count).padStart(2, '0')}</span>}
         <button className="arrow-button" aria-label="Next page" aria-controls="book-pages" disabled={busy || view.index === view.count - 1} onClick={() => dispatch({ type: 'step', direction: 1, mode })}><span aria-hidden="true">⟶</span></button>
-        <span className="reading-hint">Scroll to turn pages</span>
+        <span className="reading-hint">Scroll sideways or use the arrows.</span>
       </nav>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{view.label}. {mode === 'single' ? 'Page' : 'Spread'} {view.index + 1} of {view.count}.</p>
     </main>

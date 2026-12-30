@@ -61,7 +61,7 @@ test('stationary bookmark has consistent depth through forward/backward, section
   for (const [name, target, time] of [
     ['forward', 'Next page', 60],
     ['backward', 'Previous page', 600],
-    ['section', 'Sketches', 60],
+    ['section', 'Drawings', 60],
     ['progress', `Go to spread 2 of ${spreads.length}:`, 600],
   ] as const) {
     await page.getByRole('button', { name: target, exact: !target.startsWith('Go to') }).click()
@@ -129,7 +129,7 @@ for (const width of [1440, 1024, 390, 320]) {
     await page.goto('/')
     await page.getByRole('button', { name: 'All works', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    for (const section of ['All', 'Paintings', 'Sketches', 'Filtered']) {
+    for (const section of ['All', 'Paintings', 'Drawings', 'Filtered']) {
       if (section === 'Filtered') {
         await dialog.getByRole('button', { name: 'All', exact: true }).click()
         await dialog.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2024')

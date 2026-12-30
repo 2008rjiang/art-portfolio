@@ -3,6 +3,7 @@ import type { Artwork } from '../../src/data/artworks'
 import { artworks } from '../../src/data/artworks'
 import { spreads } from '../../src/data/bookLayout'
 import { collectionResults, defaultFilters } from '../../src/lib/collection'
+import { site } from '../../src/data/site'
 
 test('progress counts the reading plan, jumps through the engine, and locks until confirmation', async ({ page }) => {
   await page.goto('/')
@@ -14,7 +15,7 @@ test('progress counts the reading plan, jumps through the engine, and locks unti
   await page.locator('.turn-leaf').evaluate((leaf) => leaf.getAnimations().forEach((animation) => animation.pause()))
   await expect(segments.first()).toHaveAttribute('aria-current', 'step')
   for (const segment of await segments.all()) await expect(segment).toBeDisabled()
-  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
   await page.locator('.turn-leaf').evaluate((leaf) => leaf.getAnimations().forEach((animation) => animation.finish()))
   await expect(page.locator('.page-counter')).toHaveText(`Spread 3 of ${spreads.length}`)
   await expect(segments.nth(2)).toHaveAttribute('aria-current', 'step')
@@ -60,11 +61,11 @@ test('medium/year/order controls affect only collection details and preserve boo
   const medium = dialog.getByRole('combobox', { name: 'Medium', exact: true })
   const year = dialog.getByRole('combobox', { name: 'Year', exact: true })
   const order = dialog.getByRole('combobox', { name: 'Order', exact: true })
-  await expect(order).toHaveValue('newest')
+  await expect(order).toHaveValue('featured')
   expect(await ids()).toContain('colorful-abstract') // Mixed media remains under All.
   await dialog.getByRole('button', { name: 'Paintings', exact: true }).click()
-  expect(await medium.locator('option').allTextContents()).toEqual(['All', 'Oil', 'Acrylic'])
-  await medium.selectOption('Oil')
+  expect(await medium.locator('option').allTextContents()).toEqual(['All', 'Acrylic', 'Mixed Media', 'Oil'])
+  await medium.selectOption('oil')
   await year.selectOption('2023')
   await order.selectOption('oldest')
   expect(await ids()).toEqual(['oil-landscape-study', 'oil-portrait-study'])
@@ -74,10 +75,10 @@ test('medium/year/order controls affect only collection details and preserve boo
   await expect(dialog.getByRole('heading', { name: artworks.find((artwork) => artwork.id === 'oil-portrait-study')!.title, exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Next artwork', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape')
-  await expect(medium).toHaveValue('Oil')
+  await expect(medium).toHaveValue('oil')
   await expect(year).toHaveValue('2023')
   await expect(order).toHaveValue('oldest')
-  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(medium).toHaveValue('all')
   expect(await medium.locator('option').allTextContents()).toEqual(['All', 'Charcoal'])
   await expect(year).toHaveValue('2023')
@@ -130,12 +131,13 @@ for (const width of [1440, 390, 320]) {
     await expect(dialog).toHaveAccessibleName('Rachel Jiang')
     await expect(page.locator('dialog[open]')).toHaveCount(1)
     await expect(dialog.getByRole('button', { name: 'Close About' })).toBeFocused()
-    await expect(dialog.getByRole('img')).toHaveCount(0)
-    await expect(dialog.locator('a')).toHaveCount(0)
-    await expect(dialog).toContainText('Electrical and Computer Engineering')
+    await expect(dialog.getByRole('img')).toHaveCount(site.portrait ? 1 : 0)
+    const contactCount = Number(Boolean(site.email)) + Number(Boolean(site.resumeUrl))
+    await expect(dialog.locator('a')).toHaveCount(contactCount)
+    await expect(dialog).toContainText(site.bio)
     expect(await page.locator('.about-panel').evaluate((element) => element.getAnimations().length)).toBe(0)
     await page.keyboard.press('Shift+Tab')
-    await expect(dialog.getByRole('button', { name: 'Close About' })).toBeFocused()
+    await expect(contactCount ? dialog.locator('a').last() : dialog.getByRole('button', { name: 'Close About' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(dialog.getByRole('button', { name: 'Close About' })).toBeFocused()
     await page.keyboard.press('ArrowRight')

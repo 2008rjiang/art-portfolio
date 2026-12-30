@@ -21,7 +21,10 @@ async function fitted(page: Page) {
   return page.locator('.viewer-image').evaluate((element) => {
     const image = element as HTMLImageElement
     const viewport = image.closest('.zoom-viewport')!
-    return { width: image.clientWidth, height: image.clientHeight, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, availableWidth: viewport.clientWidth, availableHeight: viewport.clientHeight }
+    // Preserve subpixel dimensions: rounding clientWidth before multiplying
+    // can make an exact 2× zoom differ by one CSS pixel in this assertion.
+    const rect = image.getBoundingClientRect()
+    return { width: rect.width, height: rect.height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, availableWidth: viewport.clientWidth, availableHeight: viewport.clientHeight }
   })
 }
 
@@ -36,7 +39,7 @@ test('index entries are unique, filters derive from the data, and filtered detai
   expect(ids).toEqual(collectionResults(artworks, defaultFilters).map((artwork) => artwork.id))
   await dialog(page).getByRole('button', { name: 'Paintings', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(9)
-  await dialog(page).getByRole('button', { name: 'Sketches', exact: true }).click()
+  await dialog(page).getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(2)
   await page.locator('[data-index-artwork="silver"]').click()
   await expect(dialog(page).getByRole('heading', { name: 'Silver', exact: true })).toBeVisible()
@@ -48,7 +51,7 @@ test('index entries are unique, filters derive from the data, and filtered detai
   await expect(page.locator('.artwork-navigation > span')).toHaveText('02 / 02')
   await page.keyboard.press('Escape')
   await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
-  await expect(dialog(page).getByRole('button', { name: 'Sketches', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog(page).getByRole('button', { name: 'Drawings', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('[data-index-artwork="silver"]')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).not.toBeVisible()
@@ -84,18 +87,18 @@ test('book figures open the same viewer with section order and restore the activ
   await page.goto('/')
   await paintings(page)
   const original = await bookPosition(page)
-  const opener = page.locator('.book-surface [data-artwork-id="oil-landscape-study"]')
+  const opener = page.locator('.book-surface [data-artwork-id="self-portrait-in-gold"]')
   await opener.focus()
   await page.keyboard.press('Enter')
-  await expect(dialog(page).getByRole('heading', { name: 'Oil study of landscape', exact: true })).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: 'Self portrait in gold', exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Previous artwork', exact: true })).toBeDisabled()
   await expect(page.locator('.artwork-navigation > span')).toHaveText('01 / 09')
   await expect(page.locator('.artwork-metadata > div')).toHaveCount(2)
   await expect(page.locator('.artwork-metadata')).toContainText('Oil')
-  await expect(page.locator('.artwork-metadata')).toContainText('2023')
+  await expect(page.locator('.artwork-metadata')).toContainText('2025')
   await expect(page.locator('.artwork-note, .process-image')).toHaveCount(0)
   await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()
-  await expect(dialog(page).getByRole('heading', { name: 'Masquerade', exact: true })).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: 'Fleeting eternity', exact: true })).toBeVisible()
   await page.locator('.zoom-viewport').focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('End')
@@ -133,6 +136,8 @@ test('zoom and fit work, preserve proportions, allow scrolling, and reset for th
   await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()
   await expect(page.locator('.zoom-viewport')).toHaveAttribute('data-zoom', '1')
   await expect(dialog(page).getByRole('button', { name: 'Next artwork', exact: true })).toBeFocused()
+  await dialog(page).getByRole('button', { name: 'Back to All Works', exact: false }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Back to book', exact: false }).click()
   await expect(dialog(page)).not.toBeVisible()
   await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
@@ -157,7 +162,7 @@ test('an overlay cancels an unfinished turn and pauses book keyboard and wheel n
   await expect(page.locator('#book-pages')).toHaveAttribute('data-turning', 'false')
   expect(await bookPosition(page)).toBe('welcome')
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'oil-landscape-study')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'self-portrait-in-gold')
 })
 
 test('artwork buttons still permit horizontal page scrolling and protect selection and browser zoom', async ({ page }) => {
@@ -166,7 +171,7 @@ test('artwork buttons still permit horizontal page scrolling and protect selecti
   const artwork = page.locator('.book-surface [data-artwork-id="fleeting-eternity"]')
   const nativeZoom = await artwork.evaluate((element) => element.dispatchEvent(new WheelEvent('wheel', { deltaX: 140, ctrlKey: true, bubbles: true, cancelable: true })))
   expect(nativeZoom).toBeTruthy()
-  expect(await bookPosition(page)).toBe('oil-landscape-study')
+  expect(await bookPosition(page)).toBe('self-portrait-in-gold')
   const rect = await artwork.boundingBox()
   // Wait for a fresh physical gesture after the synthetic browser-zoom burst.
   await page.waitForTimeout(300)
@@ -176,7 +181,7 @@ test('artwork buttons still permit horizontal page scrolling and protect selecti
   await expect(dialog(page)).not.toBeVisible()
 })
 
-test('one dialog traps focus, excludes the background, and Back to book exits both views', async ({ page }) => {
+test('one dialog traps focus and each return action matches its destination', async ({ page }) => {
   await page.goto('/')
   await openIndex(page)
   for (let index = 0; index < 20; index++) {
@@ -189,6 +194,8 @@ test('one dialog traps focus, excludes the background, and Back to book exits bo
   await expect(page.locator('dialog[open]')).toHaveCount(1)
   await page.keyboard.press('Shift+Tab')
   expect(await dialog(page).evaluate((element) => element.contains(document.activeElement))).toBeTruthy()
+  await dialog(page).getByRole('button', { name: 'Back to All Works', exact: false }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Back to book', exact: false }).click()
   await expect(dialog(page)).not.toBeVisible()
   await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
@@ -207,7 +214,7 @@ test('usable year data enables the year filter and empty results offer a working
   await openIndex(page)
   await dialog(page).getByRole('combobox', { name: 'Year', exact: true }).selectOption('2024')
   await expect(page.locator('[data-index-artwork]')).toHaveCount(1)
-  await dialog(page).getByRole('button', { name: 'Sketches', exact: true }).click()
+  await dialog(page).getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(dialog(page).getByText('No works match these filters.', { exact: true })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Show all works', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(11)
@@ -221,15 +228,15 @@ test('portrait, square, landscape and panorama geometry remains complete in book
     await page.evaluate(async ({ width, height }) => {
       const url = performance.getEntriesByType('resource').find((entry) => entry.name.includes('/src/data/artworks.ts'))!.name
       const module = await import(url) as { artworks: Artwork[] }
-      Object.assign(module.artworks[0], { width, height, image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#4d7261"/><rect x="2" y="2" width="${width - 4}" height="${height - 4}" fill="none" stroke="#e1be6e" stroke-width="4"/></svg>`)}` })
+      Object.assign(module.artworks.find((artwork) => artwork.id === 'self-portrait-in-gold')!, { width, height, image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#4d7261"/><rect x="2" y="2" width="${width - 4}" height="${height - 4}" fill="none" stroke="#e1be6e" stroke-width="4"/></svg>`)}` })
     }, { width, height })
-    await page.locator('.book-surface [data-artwork-id="oil-landscape-study"]').click()
+    await page.locator('.book-surface [data-artwork-id="self-portrait-in-gold"]').click()
     const fit = await fitted(page)
     await expect.poll(() => page.locator('.viewer-image').evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(width)
     expect(fit.width / fit.height).toBeCloseTo(width / height, 1)
     expect(fit.width).toBeLessThanOrEqual(fit.availableWidth)
     expect(fit.height).toBeLessThanOrEqual(fit.availableHeight)
-    const image = page.locator('.book-surface [data-artwork-id="oil-landscape-study"] img')
+    const image = page.locator('.book-surface [data-artwork-id="self-portrait-in-gold"] img')
     await expect(image).toHaveAttribute('width', String(width))
     await expect(image).toHaveAttribute('height', String(height))
     expect(await image.evaluate((element) => getComputedStyle(element).objectFit)).toBe('contain')

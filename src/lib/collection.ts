@@ -1,59 +1,46 @@
 import type { Artwork, Section } from '../data/artworks.ts'
+import { featuredArtworkIds } from '../data/bookLayout.ts'
+import { chronologicalArtworks, uniqueArtworks } from './artworkOrder.ts'
 
-export const mediumCategories = ['Oil', 'Acrylic', 'Charcoal', 'Pencil'] as const
-export type MediumCategory = typeof mediumCategories[number]
 export type CollectionFilters = {
   section: 'all' | Section
-  medium: 'all' | MediumCategory
+  medium: string
   year: 'all' | 'undated' | number
-  order: 'newest' | 'oldest'
+  order: 'featured' | 'newest' | 'oldest'
 }
-export const defaultFilters: CollectionFilters = { section: 'all', medium: 'all', year: 'all', order: 'newest' }
+export const defaultFilters: CollectionFilters = { section: 'all', medium: 'all', year: 'all', order: 'featured' }
 
-/** Normalize only explicit medium labels, never filenames. Recognized labels are
- * Oil/Acrylic/Charcoal/Pencil or Graphite pencil, optionally "on" a known support.
- * Mixed, compound, ambiguous (e.g. oil pastel), and unknown labels return null;
- * those records stay visible under All without acquiring an invented category. */
-export function normalizeMedium(medium: Artwork['medium']): MediumCategory | null {
-  const label = medium?.trim().toLowerCase().replace(/\s+/g, ' ')
-    .replace(/ on (canvas|paper|board|wood|linen|panel)$/, '')
-  switch (label) {
-    case 'oil': return 'Oil'
-    case 'acrylic': return 'Acrylic'
-    case 'charcoal': return 'Charcoal'
-    case 'pencil':
-    case 'graphite pencil': return 'Pencil'
-    default: return null
-  }
+/** Match actual metadata labels by whitespace/case only. No filename or medium
+ * inference, category whitelist, support removal, or mutation of display data. */
+export function normalizeMedium(medium: Artwork['medium']): string | null {
+  return medium?.trim().replace(/\s+/g, ' ').toLowerCase() || null
 }
 
 export function collectionMedia(items: readonly Artwork[], section: CollectionFilters['section']) {
-  const available = new Set(items.filter((item) => section === 'all' || item.section === section).map((item) => normalizeMedium(item.medium)))
-  return mediumCategories.filter((medium) => available.has(medium))
+  const available = new Map<string, string>()
+  for (const item of items) {
+    const value = normalizeMedium(item.medium)
+    if ((section === 'all' || item.section === section) && value && !available.has(value)) available.set(value, item.medium!.trim().replace(/\s+/g, ' '))
+  }
+  return [...available].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
 }
 
 export function updateCollectionFilters(items: readonly Artwork[], filters: CollectionFilters, update: Partial<CollectionFilters>): CollectionFilters {
   const next = { ...filters, ...update }
-  if (next.medium !== 'all' && !collectionMedia(items, next.section).includes(next.medium)) next.medium = 'all'
+  if (next.medium !== 'all' && !collectionMedia(items, next.section).some((medium) => medium.value === next.medium)) next.medium = 'all'
   return next
 }
 
-export function uniqueArtworks(items: readonly Artwork[]) {
-  return items.filter((item, index) => items.findIndex((other) => other.id === item.id) === index)
-}
-
 export function collectionResults(items: readonly Artwork[], filters: CollectionFilters) {
-  return uniqueArtworks(items).filter((item) =>
+  const results = uniqueArtworks(items).filter((item) =>
     (filters.section === 'all' || item.section === filters.section) &&
     (filters.medium === 'all' || normalizeMedium(item.medium) === filters.medium) &&
     (filters.year === 'all' || (filters.year === 'undated' ? item.year === null : item.year === filters.year)),
-  ).sort((a, b) => {
-    // filter() created a new array: sorting never mutates the data/book order.
-    if (a.year === null) return b.year === null ? 0 : 1
-    if (b.year === null) return -1
-    // Equal years compare as zero, retaining stable source order in either mode.
-    return filters.order === 'oldest' ? a.year - b.year : b.year - a.year
-  })
+  )
+  if (filters.order !== 'featured') return chronologicalArtworks(results, filters.order)
+  const featured = featuredArtworkIds.flatMap((id) => results.find((item) => item.id === id) ?? [])
+  const selected = new Set(featured.map((item) => item.id))
+  return [...featured, ...results.filter((item) => !selected.has(item.id))]
 }
 
 export function collectionYears(items: readonly Artwork[]) {
@@ -62,5 +49,5 @@ export function collectionYears(items: readonly Artwork[]) {
 
 export function sectionOrder(items: readonly Artwork[], id: string) {
   const section = items.find((item) => item.id === id)?.section
-  return uniqueArtworks(items).filter((item) => item.section === section).map((item) => item.id)
+  return chronologicalArtworks(items.filter((item) => item.section === section)).map((item) => item.id)
 }

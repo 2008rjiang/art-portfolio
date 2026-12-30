@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import { getArtwork } from '../../data/artworks'
 import type { Artwork } from '../../data/artworks'
+import { sectionLabels } from '../../data/sections'
 import { fitImage } from '../../lib/imageFit'
 import type { OverlayAction, OverlayState } from '../../lib/overlayState'
 
@@ -9,7 +10,7 @@ function ZoomImage({ artwork }: { artwork: Artwork }) {
   const viewport = useRef<HTMLDivElement>(null)
   const [bounds, setBounds] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
-  const fitted = fitImage(artwork.width, artwork.height, Math.max(0, bounds.width - 32), Math.max(0, bounds.height - 32))
+  const fitted = fitImage(artwork.width, artwork.height, Math.max(0, bounds.width - 12), Math.max(0, bounds.height - 12))
 
   useLayoutEffect(() => {
     const element = viewport.current!
@@ -24,7 +25,7 @@ function ZoomImage({ artwork }: { artwork: Artwork }) {
 
   return <div className="viewer-image-area">
     <div className="zoom-viewport" ref={viewport} tabIndex={0} aria-label={`Artwork image, ${zoom === 1 ? 'fitted' : `${zoom * 100}% zoom`}. Scroll to inspect when zoomed.`} data-zoom={zoom}>
-      <div className="zoom-canvas" style={{ width: `max(100%, ${fitted.width * zoom + 32}px)`, height: `max(100%, ${fitted.height * zoom + 32}px)` }}>
+      <div className="zoom-canvas" style={{ width: `max(100%, ${fitted.width * zoom + 12}px)`, height: `max(100%, ${fitted.height * zoom + 12}px)` }}>
         <img className="viewer-image" src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} style={{ width: fitted.width * zoom, height: fitted.height * zoom }} draggable={false} />
       </div>
     </div>
@@ -41,16 +42,18 @@ export function ArtworkViewer({ state, dispatch }: { state: Extract<OverlayState
   const artwork = getArtwork(state.artworkId)
   const index = state.order.indexOf(state.artworkId)
   const metadata = [['Medium', artwork.medium], ['Size', artwork.size], ['Year', artwork.year]] as const
+  const extended = Boolean(artwork.note?.trim() || artwork.processImages?.length)
+  const fromCollection = state.returnTo.view === 'collection'
   return <section className="artwork-viewer overlay-paper" aria-labelledby="viewer-title">
     <header className="viewer-header">
-      <button type="button" className="text-control" onClick={() => dispatch({ type: 'back-to-book' })}>⟵ Back to book</button>
+      <button type="button" className="text-control" onClick={() => dispatch({ type: fromCollection ? 'close' : 'back-to-book' })}>⟵ {fromCollection ? 'Back to All Works' : 'Back to book'}</button>
       <button type="button" className="close-control" data-dialog-focus aria-label={state.returnTo.view === 'collection' ? 'Close artwork and return to All works' : 'Close artwork'} onClick={() => dispatch({ type: 'close' })}>×</button>
     </header>
-    <div className="viewer-body">
+    <div className={`viewer-body viewer-${extended ? 'extended' : 'compact'}`}>
       <ZoomImage key={artwork.id} artwork={artwork} />
       <aside className="viewer-information">
         <div className="viewer-description">
-          <p className="viewer-section">{artwork.section === 'paintings' ? 'PAINTINGS' : 'SKETCHES'}{artwork.year !== null && ` / ${artwork.year}`}</p>
+          <p className="viewer-section">{sectionLabels[artwork.section]}</p>
           <h2 id="viewer-title">{artwork.title}</h2>
           {artwork.isSample && <p>Development sample</p>}
           <dl className="artwork-metadata">{metadata.flatMap(([label, value]) => value === null ? [] : [<div key={label}><dt>{label}</dt><dd>{value}</dd></div>])}</dl>
