@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 async function expectUsableLayout(page: Page) {
+  await expect(page.locator('#book-pages')).toHaveAttribute('data-turning', 'false')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
   for (const tab of await page.getByRole('navigation', { name: 'Artwork sections' }).getByRole('button').all()) {
     await expect(tab).toBeInViewport()
@@ -25,14 +26,15 @@ async function expectUsableLayout(page: Page) {
   }
   for (const composition of await page.locator('.art-composition').all()) {
     const headingBox = await composition.locator('.page-heading').boundingBox()
-    const noteBox = await composition.locator('.margin-note').boundingBox()
-    if (!headingBox || !noteBox) throw new Error('Missing composition bounds')
+    const note = composition.locator('.margin-note')
+    const noteBox = await note.count() ? await note.boundingBox() : null
+    if (!headingBox) throw new Error('Missing composition bounds')
     for (const artwork of await composition.locator('.artwork').all()) {
       const imageBox = await artwork.locator('img').boundingBox()
       const captionBox = await artwork.locator('figcaption').boundingBox()
       if (!imageBox || !captionBox) throw new Error('Missing artwork bounds')
       expect(imageBox.y).toBeGreaterThan(headingBox.y + headingBox.height)
-      expect(captionBox.y + captionBox.height).toBeLessThan(noteBox.y)
+      if (noteBox) expect(captionBox.y + captionBox.height).toBeLessThan(noteBox.y)
     }
   }
 }

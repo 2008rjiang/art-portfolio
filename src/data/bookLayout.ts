@@ -23,6 +23,8 @@ export type BookPagePlan = {
   pageIds: readonly PageId[]
   artworkIds: readonly string[]
   heading?: string
+  headingStyle?: 'primary' | 'context'
+  note?: string
 }
 export type Spread = { id: string; section: BookSection; label: string; pages: readonly BookPagePlan[] }
 
@@ -43,14 +45,14 @@ export const spreads: readonly Spread[] = [
     id: 'paintings', section: 'paintings', label: 'Paintings',
     pages: [
       { id: 'painting-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['lake', 'lemons'], artworkIds: ['sample-lake', 'sample-lemons'] },
-      composePage('botanical', 'Paintings'),
+      { ...composePage('botanical', 'Colour & light'), headingStyle: 'context', note: 'noticing the little things.' },
     ],
   },
   {
     id: 'sketches', section: 'sketches', label: 'Sketches & process',
     pages: [
-      composePage('portrait', 'Sketches'),
-      { id: 'sketch-studies', section: 'sketches', kind: 'studies', heading: 'Little studies', pageIds: ['hands', 'street'], artworkIds: ['sample-hands', 'sample-street'] },
+      { ...composePage('portrait', 'Sketches'), note: 'a page for looking closer.' },
+      { id: 'sketch-studies', section: 'sketches', kind: 'studies', heading: 'Studies & ideas', headingStyle: 'context', pageIds: ['hands', 'street'], artworkIds: ['sample-hands', 'sample-street'] },
     ],
   },
 ]
@@ -59,4 +61,5 @@ export const phonePages: readonly BookPagePlan[] = pages.map((page) => ({
   ...page,
   pageIds: [page.id],
   heading: page.section === 'paintings' ? 'Paintings' : page.section === 'sketches' ? 'Sketches' : undefined,
+  note: page.id === 'botanical' ? 'noticing the little things.' : page.id === 'portrait' ? 'a page for looking closer.' : undefined,
 }))

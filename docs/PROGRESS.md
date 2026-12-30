@@ -1,6 +1,75 @@
 # Project progress
 
-## Current stage
+## Current stage — milestone 2
+
+Implemented viewport sizing, physical-looking HTML sheet turns, deliberate horizontal wheel gestures, and phone swipes while preserving the opening composition, existing six artwork samples, three desktop spreads, eight phone pages, and two section tabs. Changes remain available for review without a commit or push. The portable Node runtime and dependencies remain unchanged; the evaluated `page-flip` package was removed after rejection.
+
+### Viewport investigation and fix
+
+Measured the original layout in Chrome before editing. The old formula treated the **outer frame** as a 1.65-ratio rectangle. In fact, only the inner paper area has that ratio: the frame is 30 px wider and 32 px taller than the paper, adding about 13.8 px to the predicted height. Header (62 px), controls (72 px), and footer (26 px) already consumed the old 160 px allowance. The outer-frame mismatch produced the desktop scrollbar; at 1920 px width the 1240 px width cap still produced a 925 px-tall document in a 920 px viewport.
+
+| Viewport | Original document height | Corrected height |
+| --- | ---: | ---: |
+| 1920 × 920 | 925 px | 920 px |
+| 1440 × 900 | 914 px | 900 px |
+| 1366 × 768 | 782 px | 768 px |
+| 390 × 844 | 844 px | 844 px |
+
+The scene now reserves header/footer rows and a controls row. Its remaining book stage is a size container; the book takes the minimum of available width, height-derived width (including frame thickness), and the existing width cap. Tabs/shadows have explicit horizontal space. Below 700 CSS px desktop height, normal vertical scrolling retains a useful book size. No document-level overflow is hidden. The only clipping is local to paper faces/book bounds, to contain projected 3D sheets and stationery; resting artwork/captions are checked separately for clipping and overlap.
+
+### Engine evaluation and chosen fallback
+
+- Read the current [official StPageFlip docs](https://nodlik.github.io/StPageFlip/) and [project API/source](https://github.com/Nodlik/StPageFlip), installed npm `page-flip` **2.0.7**, and inspected its shipped implementation rather than assuming the documented API spelling. The package implements `loadFromHTML`, `flip`/`flipNext`/`flipPrev`, `turnToPage`, `flip`/`changeState` events, and `destroy`. Its open HTML spread pairing (`showCover: false`) is suitable for the layouts.
+- **Specific blocker:** `Render.start()` schedules a recurring animation frame without storing a cancellation handle or exposing a stop method. `PageFlip.destroy()` removes the root/UI but does not stop that loop. With `useMouseEvents: false` (needed for exclusive custom gesture ownership), `UI.destroy()` also leaves its resize listener installed. Source inspected: shipped `src/Render/Render.ts`, `src/UI/UI.ts`, `src/PageFlip.ts`, and `dist/js/page-flip.module.js`.
+- Verified cleanup in an isolated Chrome page: after calling `destroy()`, instrumentation observed **2 further rendering callbacks during a 150 ms observation**, **1 uncancelled animation frame**, and **1 retained resize listener**. The engine's root was removed as documented. This fails the requested safe resizing/remount lifecycle without a fork or private/global scheduler patches, so the unmodified engine was rejected and uninstalled. No dependency was added to the final application.
+- Used the request's permitted fallback: a **planar 3D HTML sheet turn** with opaque front/back faces, a gutter hinge, perspective, backface culling, and moving shading. This is not a flexible curling paper simulation. Native Web Animations provide completion/cancellation events; no perpetual application RAF loop runs. All engine-specific code stays in `BookEngine.tsx`; content components remain independent.
+- Desktop forward pairing: outgoing right page is the front, destination left page is the back; current left and destination right stay underneath. Backward pairing reverses this. Section jumps turn directly to the requested spread with the same front/back rule. The cover, gutter/binding, ribbon, and tabs never translate. Phone forward turns show the current page's front and a blank ivory verso while revealing the next single page; backward turns bring the previous front back into view. Original desktop/phone reading order is retained.
+
+### Navigation, input, and lifecycle
+
+- `App` keeps the sole confirmed `PageId`. All controls and gestures request a change through BookEngine. Pending animation metadata is a transaction, not a second confirmed navigation state. Only animation finish (or the engine's immediate reduced-motion path) confirms a new anchor; counter, active section, Home, and visible pages derive from it.
+- Turns last 720 ms. All requests during a turn are ignored, with no queue; arrows are temporarily disabled. A direct section jump is one transition. No click-to-flip or corner-hover behavior is installed; artwork clicks/taps remain reserved for details.
+- Desktop wheel deltas normalize pixel/line/page units, accumulate a 48 px intent threshold, and require horizontal dominance. One burst owns at most one turn, including inertia that outlasts the animation. A 260 ms quiet gap re-arms it. The burst gate survives navigation renders. Mostly vertical input, Ctrl/Meta zoom gestures, protected controls/contact, and selected text are not prevented or turned.
+- One local touch owner handles phone swipes. It requires at least 48 px horizontal travel, horizontal dominance, a single touch, and duration no longer than 700 ms. Vertical motion, multi-touch/pinch, cancellation, selected text, and protected content are excluded. Native vertical scrolling and pinch zoom remain available.
+- Resize cancels an unfinished turn and keeps the last confirmed anchor. A phone/desktop projection change preserves the exact atomic page/artwork ID. Reduced motion is immediate; changing the preference during an active turn completes it immediately. Browsers without Web Animations retain immediate navigation.
+- Moving duplicate faces are inert and hidden from assistive technology; stationary controls remain outside the animated leaf. Existing keyboard safeguards and live reading announcements are preserved. Focus returns to the book when an activated in-page control leaves the DOM.
+- Effect cleanup cancels owned animations, removes local wheel/touch/media listeners, and disconnects ResizeObserver. StrictMode and repeated mid-turn unmount/remount checks verify resource release, not just visual behavior.
+
+### Targeted composition refinements
+
+- One large section banner per desktop art spread, with a small contextual heading on the facing page. Phone pages retain their section heading.
+- Smaller staggered kraft/cream/tracing backings replace the dominant flat tan rectangles; existing artwork and proportions remain unchanged.
+- Optional notes now come from `bookLayout.ts`: one distinct note per art spread, without automatic duplication.
+- The two right-hand sketches are larger and arranged as a balanced, gently staggered pair with readable captions and breathing room.
+- A positioned rust-red marker and muted active tab color track the confirmed section via `aria-current`.
+- Removed repeated sample captions/stamps and collage warning; one discreet prototype footer label remains. Sample flags, null/unverified metadata, and placeholder provenance remain in data/documentation.
+
+### Milestone 2 validation
+
+- `npm run lint` — passed, no warnings.
+- `npm run typecheck` — passed as a standalone command.
+- `npm run build` — passed TypeScript checks and the Vite production build.
+- `npm test` — all **9** state/data/gesture tests passed, including unit normalization, vertical/zoom exclusions, long inertia bursts, busy suppression, swipe intent, section mapping, boundaries, and responsive anchors.
+- `npm run test:browser` — all **18** Chrome tests passed in the final full run. All requested sizes (**1920 × 920, 1440 × 900, 1366 × 768, 390 × 844**) were checked across Home/Paintings/Sketches for document size, full book/tab/control bounds, and active section. A separate **1440 × 560** check verified the usable scrolling fallback.
+- Browser tests cover forward/back face IDs, an actual 3D transform while paused mid-turn, fixed cover/tab/spine geometry, old counter/anchor until completion, dropped repeated requests, native wheel plus a sustained synthetic inertia tail, vertical/zoom/contact/selection exclusions, artwork clicks/taps, resize cancellation, responsive reading position, reduced motion at rest and during animation, and phone touch swipes/reversal using Chrome's touch protocol.
+- The instrumented StrictMode fixture ran **three mid-turn unmount/remount cycles**. Each mounted engine had exactly 5 local wheel/touch listeners, 1 keyboard listener, and 1 ResizeObserver; unmount left **0** of each and **0 active sheet animations**. No page errors were observed by that test.
+- Visually inspected browser-generated screenshots of resting layouts across the four requested sizes and paused forward/back faces. This was qualitative screenshot inspection, not a real-device gesture session. Saved artifacts (ignored) include `test-results/m2-{home,paintings,sketches}-{1920,1440,1366,390}.png`, `m2-forward-turn.png`, and `m2-back-face.png`.
+- One earlier resize assertion incorrectly counted control hover CSS transitions as engine animations; it was scoped to programmatic animations, with explicit animation cancellation separately verified by the lifecycle fixture. Test-fixture type declarations were corrected before the successful final run.
+- `git diff --check` — passed; Git's notices concern only configured LF/CRLF conversion. No commit or push was performed.
+
+### Limitations and next step
+
+The fallback is a shaded rigid-sheet hinge, not StPageFlip's flexible curl. Physical trackpad inertia and real-device touch still require hardware review; automated Chrome input is not a substitute. Safari/Firefox, screen readers, high zoom, and landscape phones remain manual checks. Actual email/resume destinations and long-address wrapping remain unverified because no real contact assets were supplied.
+
+Review the four target viewports and forward/backward turns, including section jumps and reduced motion. The next milestone can add the deferred All works/detail overlays while preserving this reading anchor; final artwork/contact replacement remains separate. A flexible curl would require a lifecycle-safe engine or an explicitly maintained upstream fix. A closed-cover introduction and further decorative polish remain outside scope.
+
+Suggested commit after review: `feat: fit sketchbook to viewport and add physical sheet navigation`.
+
+## Milestone 1 historical record
+
+The following records the earlier completed milestone and its then-current limitations; milestone 2 above supersedes its planned follow-up and deferred gesture/turn behavior.
+
+### Stage at the end of milestone 1
 Milestone 1 implemented on 2026-12-29: a runnable, styled React + TypeScript + Vite portfolio prototype. The repository initially contained the original README and an untracked instruction/reference pack, with no package.json or application. The README heading, Git history, instructions, and supplied reference images were preserved. No commit, push, deployment, or Git configuration change was made.
 
 ## Accepted direction

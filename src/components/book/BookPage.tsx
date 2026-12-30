@@ -45,30 +45,28 @@ function CollectedPage({ artworkIds }: { artworkIds: readonly string[] }) {
     <Artwork id={artworkIds[1]} preview className="collage-portrait" />
     <Artwork id={artworkIds[2]} preview className="collage-small" />
     <p className="handwritten collage-note">a few things to<br />pause and look at <span className="rust-star" aria-hidden="true">☆</span></p>
-    <span className="collage-sample">Illustrative samples · real artwork to come</span>
   </div>
 }
 
 function ArtworkPage({ plan }: { plan: BookPagePlan }) {
   const studies = plan.kind === 'studies'
   return <div className={`art-composition ${plan.section}-composition ${studies ? 'studies-composition' : 'feature-composition'}`}>
-    <header className="page-heading paper-note">
+    <header className={`page-heading ${plan.headingStyle === 'context' ? 'context-heading' : 'paper-note'}`}>
       <div><h2>{plan.heading}</h2><span className="eyebrow">{plan.section === 'paintings' ? 'COLOUR & LIGHT' : 'STUDIES & OBSERVATIONS'}</span></div>
-      <PencilDoodle />
-      <span className="tape" aria-hidden="true" />
+      {plan.headingStyle !== 'context' && <><PencilDoodle /><span className="tape" aria-hidden="true" /></>}
     </header>
     <div className="art-backing kraft-paper" aria-hidden="true" />
+    <div className="art-backing-secondary paper-note" aria-hidden="true" />
     <div className="art-tracing" aria-hidden="true"><BotanicalDoodle /></div>
     <div className="composed-artworks">
       {plan.artworkIds.map((id) => <Artwork key={id} id={id} className="taped" />)}
     </div>
-    <p className="handwritten margin-note">{plan.section === 'paintings' ? 'noticing the little things.' : 'a page for looking closer.'}</p>
-    <span className="sample-stamp">LAYOUT SAMPLES · NOT ORIGINAL WORK</span>
+    {plan.note && <p className="handwritten margin-note">{plan.note}</p>}
   </div>
 }
 
 export function BookPage({ plan, side, onSelect }: { plan: BookPagePlan; side: number; onSelect: (section: BookSection) => void }) {
-  return <section className={`book-page page-${side === 0 ? 'left' : 'right'} page-${plan.kind}`} aria-label={plan.kind === 'welcome' ? 'Welcome to Rachel’s sketchbook' : plan.kind === 'collage' ? 'Collected sample illustrations' : `${plan.heading}: ${plan.artworkIds.length > 1 ? 'studies' : 'featured sample'}`}>
+  return <section className={`book-page page-${side === 0 ? 'left' : 'right'} page-${plan.kind}`} data-page-id={plan.id} aria-label={plan.kind === 'welcome' ? 'Welcome to Rachel’s sketchbook' : plan.kind === 'collage' ? 'Collected illustrations' : `${plan.heading}: ${plan.artworkIds.length > 1 ? 'studies' : 'featured artwork'}`}>
     {plan.kind === 'welcome' ? <WelcomePage onSelect={onSelect} /> : plan.kind === 'collage' ? <CollectedPage artworkIds={plan.artworkIds} /> : <ArtworkPage plan={plan} />}
   </section>
 }

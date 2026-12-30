@@ -12,7 +12,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
-    "test": "node --experimental-strip-types --test tests/bookState.test.ts",
+    "test": "node --experimental-strip-types --test tests/bookState.test.ts tests/bookGestures.test.ts",
     "test:browser": "playwright test"
   },
   "dependencies": {

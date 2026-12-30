@@ -10,7 +10,7 @@ To replace a sample, put a web image in `public/art/paintings/` or `public/art/s
 
 To add an artwork, create its entry and add an atomic page to `pages` in `src/data/bookLayout.ts`. Reference that page ID and artwork ID in exactly one desktop spread page. `phonePages` derives from the atomic order; section destinations and previous/next navigation derive from these plans. Replace an existing composition if retaining the first milestone's three-spread scope. No gesture or engine component needs to know the artwork's metadata.
 
-Contact settings live in `src/data/site.ts`; leave `email` and `resumeUrl` as `null` until verified. Set the résumé URL to a real local file (e.g. `/resume.pdf`) or an approved destination. Check long email wrapping in the pocket after supplying the actual address. Update the proposed welcome and marginal copy there/in `BookPage.tsx` after Rachel confirms her wording.
+Contact settings live in `src/data/site.ts`; leave `email` and `resumeUrl` as `null` until verified. Set the résumé URL to a real local file (e.g. `/resume.pdf`) or an approved destination. Check long email wrapping in the pocket after supplying the actual address. Update the proposed welcome copy in `site.ts` and optional page `note` fields in `bookLayout.ts` after Rachel confirms her wording. Desktop facing pages should have one primary heading and no automatically duplicated notes; a plan's `headingStyle: 'context'` selects the smaller contextual label. Sample metadata stays in the data and documentation, with one discreet prototype label in the footer.
 
 ## Future expanded entry example
 

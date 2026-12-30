@@ -9,7 +9,7 @@ export function Artwork({ id, className = '', preview = false }: { id: string; c
       </div>
       {!preview && <figcaption>
         <span className="artwork-title">{artwork.title}</span>
-        <span className="artwork-meta">{artwork.isSample ? 'Sample illustration' : [artwork.medium, artwork.size, artwork.year].filter(Boolean).join(' · ')}</span>
+        {!artwork.isSample && <span className="artwork-meta">{[artwork.medium, artwork.size, artwork.year].filter(Boolean).join(' · ')}</span>}
       </figcaption>}
     </figure>
   )

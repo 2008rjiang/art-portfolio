@@ -16,12 +16,16 @@ Show Rachel Jiang's traditional paintings and sketches to recruiters following a
 - Small visible previous/next buttons and keyboard controls provide alternatives to gestures.
 - Eventual: All works opens a vertically scrollable thumbnail index with section/year filters. Clicking an artwork opens a detail overlay with metadata, optional personal/process material, and previous/next artwork controls. Closing either overlay restores the same book position.
 
-## Current milestone: styled, state-based prototype
+## Current prototype (milestones 1–2)
 - React + TypeScript + Vite with plain CSS, preserving the existing repository and README.
 - One opening spread, one representative paintings spread, and one representative sketches spread.
 - Working Home, Paintings, Sketches, opening section cards, previous/next buttons, and keyboard navigation. Exactly two artwork tabs.
 - Phone uses readable single pages and previous/next controls; separate artwork pages replace desktop clusters. A canonical page anchor survives resizing without resetting reading position.
-- Simple immediate state changes are intentional. No physical page curling, cover animation, wheel/trackpad/swipe recognition, All works, or artwork detail overlays in this milestone.
+- Milestone 2 adds width/height-aware sizing, physical-looking HTML sheet turns, deliberate horizontal wheel/trackpad bursts, and single-owner phone swipes. The book starts open. StPageFlip 2.0.7 failed the cleanup evaluation; the approved fallback path uses paired 3D HTML sheet faces with a fixed gutter, not flexible curling. See README and PROGRESS for the specific blocker.
+- One authoritative confirmed page anchor drives all controls. Animation completion confirms changes. Busy requests are dropped; resizing cancels an unfinished turn and retains the confirmed anchor. Reduced motion navigates immediately.
+- Reserve header, navigation, footer, frame thickness, and protruding tabs when sizing the scene. Ordinary desktop sizes fit fully; desktop windows shorter than 700 CSS px scroll normally to retain readable proportions.
+- Desktop spreads use one primary section heading, a smaller contextual heading on the facing page, restrained staggered paper layers, and optional margin notes from page data. Phone pages retain full section context. Keep one discreet visible prototype label and sample flags in data/documentation.
+- No cover introduction, All works, artwork detail overlays, final artwork replacement, or additional decorative polish in milestone 2.
 - Keep the page rendering boundary in `src/components/book/BookEngine.tsx`; content remains semantic HTML independent of future engine internals.
 - Use explicitly labeled local illustration samples until real artwork is supplied. Keep identity/contact, artwork metadata, and page compositions in separate data files.
 
@@ -45,7 +49,7 @@ Short handwritten process notes, subtle tab/corner hover reactions, and optional
 Preserve full artwork proportions and colors. Use generous margins and large images. Keep decoration off the artwork. Make content real HTML with selectable text; references are visual guidance, not page-sized UI screenshots to display as the site.
 
 ## Animation scope
-Future interaction milestone: a deliberate horizontal gesture triggers one complete turn; another turn waits for the previous animation and gesture momentum to finish. The current first milestone uses state-based changes only. Continuous one-to-one scrubbing of a flexible page curl is a separate capability to evaluate, not assumed.
+Current interaction: a deliberate horizontal gesture triggers one complete turn; another turn waits for both animation completion and a quiet gap after gesture momentum. Continuous one-to-one scrubbing and a flexible page curl remain separate capabilities to evaluate, not assumed. The current fallback is a complete planar sheet turn rather than a flexible curl.
 Use one animation owner for cover and pages where practical. Isolate the book engine so it can be replaced without rewriting content.
 For reduced-motion preference, provide immediate page changes or a readable simple gallery using the same content.
 
