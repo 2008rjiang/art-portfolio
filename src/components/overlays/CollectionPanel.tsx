@@ -7,9 +7,29 @@ import type { CollectionContext, OverlayAction } from '../../lib/overlayState'
 
 export function CollectionPanel({ context, active, dispatch }: { context: CollectionContext; active: boolean; dispatch: Dispatch<OverlayAction> }) {
   const scroller = useRef<HTMLDivElement>(null)
+  const grid = useRef<HTMLUListElement>(null)
   const results = collectionResults(artworks, context.filters)
   const years = collectionYears(artworks)
   const media = collectionMedia(artworks, context.filters.section)
+  const resultKey = results.map((artwork) => artwork.id).join('|')
+
+  useLayoutEffect(() => {
+    if (!active || !grid.current) return
+    const list = grid.current
+    // One-pixel grid rows let natural image ratios pack with the same gap in
+    // every column, keeping source/keyboard/viewer order in the DOM unchanged.
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(list).getPropertyValue('--gallery-gap'))
+      for (const item of Array.from(list.children) as HTMLElement[]) {
+        const card = item.firstElementChild as HTMLElement
+        if (card.offsetHeight) item.style.gridRowEnd = `span ${Math.ceil(card.getBoundingClientRect().height + gap)}`
+      }
+    }
+    const observer = new ResizeObserver(measure)
+    for (const item of Array.from(list.children)) observer.observe(item.firstElementChild!)
+    measure()
+    return () => observer.disconnect()
+  }, [active, resultKey])
 
   useLayoutEffect(() => {
     if (active && scroller.current) {
@@ -47,7 +67,7 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
       </div>
     </div>
     <div className="collection-scroll" ref={scroller} tabIndex={0} aria-label="Artwork collection">
-      {results.length ? <ul className="collection-grid">
+      {results.length ? <ul className="collection-grid" ref={grid}>
         {results.map((artwork) => <li key={artwork.id}>
           <button type="button" className="collection-entry" data-index-artwork={artwork.id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={() => dispatch({ type: 'open-index-artwork', artworkId: artwork.id, order: results.map((item) => item.id), scrollTop: scroller.current?.scrollTop ?? 0 })}>
             <span className="collection-image"><img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} loading="lazy" /></span>
@@ -57,6 +77,6 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
         </li>)}
       </ul> : <div className="collection-empty" role="status"><p>No works match these filters.</p><button type="button" className="paper-control" onClick={() => dispatch({ type: 'filter', filters: defaultFilters })}>Show all works</button></div>}
     </div>
-    <footer className="collection-footer"><span role="status">{results.length} {results.length === 1 ? 'work' : 'works'}</span><span>Display titles to confirm</span></footer>
+    <footer className="collection-footer"><span role="status">{results.length} {results.length === 1 ? 'work' : 'works'}</span></footer>
   </section>
 }

@@ -194,6 +194,10 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
       <div className="book-surface" inert={Boolean(activeTurn)} aria-hidden={activeTurn ? true : undefined}>
         {base.map((page, index) => <BookPage key={page.id} plan={page} side={index} onSelect={onSelect} />)}
       </div>
+      {/* Stationary ribbon sits over resting paper, below the separately clipped
+          moving sheet. Keeping all three as siblings gives one depth order. */}
+      <span className="book-ribbon" aria-hidden="true" />
+      <div className="book-turn-viewport" aria-hidden="true">
       {activeTurn && front && <div ref={leafRef} className={`turn-leaf ${activeTurn.direction === 1 ? 'turn-forward' : 'turn-backward'}`} aria-hidden="true" inert>
         <div className="turn-face turn-front">
           <BookPage plan={front} side={mode === 'spread' && activeTurn.direction === 1 ? 1 : 0} onSelect={onSelect} />
@@ -204,8 +208,8 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
           <span className="turn-shading" />
         </div>
       </div>}
+      </div>
     </div>
     <span className="book-binding" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-    <span className="book-ribbon" aria-hidden="true" />
   </div>
 }

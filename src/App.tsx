@@ -15,6 +15,7 @@ import { sectionOrder } from './lib/collection'
 import { overlayReducer } from './lib/overlayState'
 import { ArtworkActions } from './components/ArtworkActions'
 import { ArtworkOverlay } from './components/overlays/ArtworkOverlay'
+import { AboutActions } from './components/AboutActions'
 
 export default function App() {
   const [position, setPosition] = useState<PageId>('welcome')
@@ -53,10 +54,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mode, dispatch, overlayOpen])
 
-  return <ArtworkActions.Provider value={openBookArtwork}><DeskScene inactive={overlayOpen}>
+  return <AboutActions.Provider value={(opener) => {
+    returnFocus.current = opener
+    engine.current?.cancelPendingTurn()
+    overlayDispatch({ type: 'about' })
+  }}><ArtworkActions.Provider value={openBookArtwork}><DeskScene inactive={overlayOpen}>
     <a className="skip-link" href="#sketchbook">Skip to sketchbook</a>
     <header className="desk-header">
-      <span className="desk-label">RJ <span aria-hidden="true">/</span> A LITTLE SKETCHBOOK</span>
+      <span className="desk-label">RJ <span aria-hidden="true">/</span> SELECTED ARTWORK</span>
       <nav className="top-navigation" aria-label="Main navigation">
         <button className="home-link" aria-current={view.section === 'home' ? 'page' : undefined} onClick={() => selectSection('home')}>Home</button>
         <button className="home-link" aria-haspopup="dialog" onClick={(event) => {
@@ -78,11 +83,11 @@ export default function App() {
         {mode === 'spread'
           ? <BookProgress spreads={spreads} currentIndex={view.index} locked={busy} onSelect={(spreadId) => dispatch({ type: 'spread', spreadId })} />
           : <span className="page-counter">{String(view.index + 1).padStart(2, '0')} <span>/</span> {String(view.count).padStart(2, '0')}</span>}
-        <span className="reading-hint">{mode === 'single' ? 'a little more, one page at a time' : 'scroll sideways or use the arrows'}<span aria-hidden="true"> ⟶</span></span>
         <button className="arrow-button" aria-label="Next page" aria-controls="book-pages" disabled={busy || view.index === view.count - 1} onClick={() => dispatch({ type: 'step', direction: 1, mode })}><span aria-hidden="true">⟶</span></button>
+        <span className="reading-hint">Scroll to turn pages</span>
       </nav>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{view.label}. {mode === 'single' ? 'Page' : 'Spread'} {view.index + 1} of {view.count}.</p>
     </main>
-    <footer className="desk-footer"><span>MADE OF LITTLE OBSERVATIONS</span><span>{site.isPrototype ? 'Prototype · artwork details to confirm' : 'A sketchbook by Rachel Jiang'}</span></footer>
-  </DeskScene><ArtworkOverlay state={overlay} dispatch={overlayDispatch} returnFocus={returnFocus} /></ArtworkActions.Provider>
+    <footer className="desk-footer"><span>MADE OF LITTLE OBSERVATIONS</span></footer>
+  </DeskScene><ArtworkOverlay state={overlay} dispatch={overlayDispatch} returnFocus={returnFocus} /></ArtworkActions.Provider></AboutActions.Provider>
 }

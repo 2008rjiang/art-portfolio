@@ -5,9 +5,11 @@ export type CollectionContext = { filters: CollectionFilters; scrollTop: number;
 type ReturnView = { view: 'book' } | { view: 'collection'; context: CollectionContext }
 export type OverlayState =
   | { view: 'closed' }
+  | { view: 'about' }
   | { view: 'collection'; context: CollectionContext }
   | { view: 'detail'; artworkId: string; order: readonly string[]; returnTo: ReturnView }
 export type OverlayAction =
+  | { type: 'about' }
   | { type: 'collection' }
   | { type: 'filter'; filters: CollectionFilters }
   | { type: 'open-book-artwork'; artworkId: string; order: readonly string[] }
@@ -18,6 +20,7 @@ export type OverlayAction =
 
 export function overlayReducer(state: OverlayState, action: OverlayAction): OverlayState {
   switch (action.type) {
+    case 'about': return { view: 'about' }
     case 'collection': return { view: 'collection', context: { filters: { ...defaultFilters }, scrollTop: 0 } }
     case 'filter': return state.view === 'collection' ? { view: 'collection', context: { filters: action.filters, scrollTop: 0 } } : state
     case 'open-book-artwork': return action.order.includes(action.artworkId) ? { view: 'detail', artworkId: action.artworkId, order: action.order, returnTo: { view: 'book' } } : state

@@ -29,6 +29,7 @@ export type BookPagePlan = {
   artworkIds: readonly string[]
   heading?: string
   headingStyle?: 'primary' | 'context'
+  composition?: 'stack' | 'trio' | 'portraits' | 'tall-portraits'
   note?: string
 }
 export type Spread = { id: string; section: BookSection; label: string; pages: readonly BookPagePlan[] }
@@ -49,22 +50,15 @@ export const spreads: readonly Spread[] = [
   {
     id: 'paintings', section: 'paintings', label: 'Paintings',
     pages: [
-      { id: 'painting-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['oil-landscape-study', 'masquerade'], artworkIds: ['oil-landscape-study', 'masquerade'] },
-      { ...composePage('fleeting-eternity', 'Paintings'), headingStyle: 'context' },
+      { id: 'painting-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', composition: 'stack', pageIds: ['oil-landscape-study', 'masquerade'], artworkIds: ['oil-landscape-study', 'masquerade'] },
+      { id: 'painting-colour-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', headingStyle: 'context', composition: 'trio', pageIds: ['fleeting-eternity', 'abstract-acrylic-1', 'abstract-acrylic-2'], artworkIds: ['fleeting-eternity', 'abstract-acrylic-1', 'abstract-acrylic-2'] },
     ],
   },
   {
-    id: 'paintings-abstract', section: 'paintings', label: 'Paintings — abstract studies',
+    id: 'paintings-portraits', section: 'paintings', label: 'Paintings — colour & portraits',
     pages: [
-      { id: 'abstract-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['abstract-acrylic-1', 'abstract-acrylic-2'], artworkIds: ['abstract-acrylic-1', 'abstract-acrylic-2'] },
-      { ...composePage('colorful-abstract', 'Paintings'), headingStyle: 'context' },
-    ],
-  },
-  {
-    id: 'paintings-portraits', section: 'paintings', label: 'Paintings — portraits',
-    pages: [
-      { id: 'portrait-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['oil-portrait-study', 'the-color-of-laughter'], artworkIds: ['oil-portrait-study', 'the-color-of-laughter'] },
-      { ...composePage('self-portrait-in-gold', 'Paintings'), headingStyle: 'context' },
+      { id: 'colour-portraits', section: 'paintings', kind: 'studies', heading: 'Paintings', composition: 'portraits', pageIds: ['colorful-abstract', 'oil-portrait-study'], artworkIds: ['colorful-abstract', 'oil-portrait-study'] },
+      { id: 'portrait-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', headingStyle: 'context', composition: 'tall-portraits', pageIds: ['the-color-of-laughter', 'self-portrait-in-gold'], artworkIds: ['the-color-of-laughter', 'self-portrait-in-gold'] },
     ],
   },
   {

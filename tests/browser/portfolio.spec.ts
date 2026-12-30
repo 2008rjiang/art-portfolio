@@ -40,7 +40,7 @@ async function expectUsableLayout(page: Page) {
   }
 }
 
-test('desktop opening, section cards, tabs, and arrow boundaries', async ({ page }) => {
+test('desktop opening, About card, tabs, and arrow boundaries', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
@@ -49,7 +49,9 @@ test('desktop opening, section cards, tabs, and arrow boundaries', async ({ page
   await expect(page.locator('.book-page')).toHaveCount(2)
   await expectUsableLayout(page)
   await page.screenshot({ path: 'test-results/opening-desktop.png', fullPage: true })
-  await page.getByRole('navigation', { name: 'Explore the sketchbook' }).getByRole('button', { name: /01 Paintings/ }).click()
+  await expect(page.getByRole('button', { name: 'About Rachel' })).toBeVisible()
+  await expect(page.locator('.section-cards')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Paintings', exact: true }).click()
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'oil-landscape-study')
   await expect(page.getByText('Oil study of landscape', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Paintings', exact: true })).toHaveAttribute('aria-current', 'page')
@@ -61,7 +63,7 @@ test('desktop opening, section cards, tabs, and arrow boundaries', async ({ page
   await expectUsableLayout(page)
   await page.screenshot({ path: 'test-results/sketches-desktop.png', fullPage: true })
   await page.getByRole('button', { name: 'Previous page' }).click()
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'oil-portrait-study')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'colorful-abstract')
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
   expect(errors).toEqual([])
@@ -98,8 +100,8 @@ test('keyboard, reduced motion, and unconfigured contact remain safe', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
-  await expect(page.getByText('Email to come', { exact: true })).toBeVisible()
-  await expect(page.getByText('Coming soon', { exact: true })).toBeVisible()
+  await expect(page.getByText('Email to come', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Coming soon', { exact: true })).toHaveCount(0)
   await page.locator('#sketchbook').focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'oil-landscape-study')
@@ -107,7 +109,7 @@ test('keyboard, reduced motion, and unconfigured contact remain safe', async ({ 
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'silver')
   await page.keyboard.press('Home')
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
-  await page.locator('.contact-slip').evaluate((element) => {
+  await page.locator('.welcome-introduction').evaluate((element) => {
     const range = document.createRange()
     range.selectNodeContents(element)
     window.getSelection()?.removeAllRanges()
@@ -122,7 +124,7 @@ test('keyboard, reduced motion, and unconfigured contact remain safe', async ({ 
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('navigation', { name: 'Explore the sketchbook' }).getByRole('button').first()).toBeFocused()
+  await expect(page.getByRole('button', { name: 'About Rachel' })).toBeFocused()
 })
 
 test('every phone page has loaded images and clear artwork/caption margins', async ({ page }) => {

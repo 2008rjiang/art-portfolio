@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { spreads } from '../../src/data/bookLayout'
 
 const book = (page: Page) => page.locator('#book-pages')
 const position = (page: Page) => page.locator('.book-shell')
@@ -40,7 +41,7 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768], [390, 844]
         expect(rect!.x + rect!.width).toBeLessThanOrEqual(width)
       }
       if (width > 760 && section !== 'Home') {
-        await expect(page.locator('.page-heading.paper-note')).toHaveCount(1)
+        await expect(page.locator('.primary-heading')).toHaveCount(1)
         await expect(page.locator('.context-heading')).toHaveCount(1)
         await expect(page.locator('.margin-note')).toHaveCount(0)
         await expect(page.getByRole('button', { name: section, exact: true })).toHaveAttribute('aria-current', 'page')
@@ -69,7 +70,7 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await page.getByRole('button', { name: 'Next page' }).click()
   await freeze(page)
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
-  await expect(page.locator('.page-counter')).toHaveText('01 / 05')
+  await expect(page.locator('.page-counter')).toHaveText(`Spread 1 of ${spreads.length}`)
   await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'collected')
   await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'painting-studies')
   expect(await page.locator('.turn-leaf').evaluate((element) => getComputedStyle(element).transform)).toContain('matrix3d')
@@ -81,7 +82,7 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await page.screenshot({ path: 'test-results/m2-back-face.png' })
   await finish(page)
   await expect(position(page)).toHaveAttribute('data-position', 'oil-landscape-study')
-  await expect(page.locator('.page-counter')).toHaveText('02 / 05')
+  await expect(page.locator('.page-counter')).toHaveText(`Spread 2 of ${spreads.length}`)
   await page.getByRole('button', { name: 'Previous page' }).click()
   await freeze(page)
   await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'painting-studies')
@@ -130,7 +131,7 @@ test('vertical wheels, zoom, artwork taps, contact and text selection keep their
   await page.goto('/')
   expect(await wheel(page, 2, 120)).toBeTruthy()
   expect(await wheel(page, 120, 0, '#book-pages', true)).toBeTruthy()
-  expect(await wheel(page, 120, 0, '.contact-slip')).toBeTruthy()
+  expect(await wheel(page, 120, 0, '.about-card')).toBeTruthy()
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await page.getByRole('button', { name: 'Paintings', exact: true }).click()
   await settled(page)
@@ -214,7 +215,7 @@ test.describe('single-owner phone touches', () => {
     await page.goto('/')
     await swipe(page, 260, 230, 255, 350)
     await expect(position(page)).toHaveAttribute('data-position', 'welcome')
-    const contact = await page.locator('.contact-slip').boundingBox()
+    const contact = await page.locator('.about-card').boundingBox()
     await swipe(page, contact!.x + contact!.width - 10, contact!.y + 15, contact!.x + 10, contact!.y + 17)
     await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   })

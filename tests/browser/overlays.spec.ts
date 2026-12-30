@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import type { Artwork } from '../../src/data/artworks'
 import { artworks } from '../../src/data/artworks'
 import { spreads } from '../../src/data/bookLayout'
+import { collectionResults, defaultFilters } from '../../src/lib/collection'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const bookPosition = (page: Page) => page.locator('.book-shell').getAttribute('data-position')
@@ -31,7 +32,8 @@ test('index entries are unique, filters derive from the data, and filtered detai
   const ids = await page.locator('[data-index-artwork]').evaluateAll((entries) => entries.map((entry) => (entry as HTMLElement).dataset.indexArtwork))
   expect(ids).toHaveLength(11)
   expect(new Set(ids).size).toBe(11)
-  await expect(dialog(page).getByRole('combobox', { name: 'Year', exact: true })).toHaveCount(0)
+  await expect(dialog(page).getByRole('combobox', { name: 'Year', exact: true })).toHaveValue('all')
+  expect(ids).toEqual(collectionResults(artworks, defaultFilters).map((artwork) => artwork.id))
   await dialog(page).getByRole('button', { name: 'Paintings', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(9)
   await dialog(page).getByRole('button', { name: 'Sketches', exact: true }).click()
@@ -59,6 +61,7 @@ test('index details restore filters, the exact scroll offset, entry focus and bo
   const original = await bookPosition(page)
   await openIndex(page)
   await dialog(page).getByRole('button', { name: 'Paintings', exact: true }).click()
+  await dialog(page).getByRole('combobox', { name: 'Order', exact: true }).selectOption('oldest')
   const entry = page.locator('[data-index-artwork="self-portrait-in-gold"]')
   await entry.scrollIntoViewIfNeeded()
   const scroll = await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)
@@ -70,6 +73,7 @@ test('index details restore filters, the exact scroll offset, entry focus and bo
   expect(await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)).toBeCloseTo(scroll, 0)
   await expect(entry).toBeFocused()
   await expect(dialog(page).getByRole('button', { name: 'Paintings', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog(page).getByRole('combobox', { name: 'Order', exact: true })).toHaveValue('oldest')
   expect(await bookPosition(page)).toBe(original)
   await page.screenshot({ path: 'test-results/m3-index-restored.png' })
   await page.keyboard.press('Escape')
@@ -86,7 +90,9 @@ test('book figures open the same viewer with section order and restore the activ
   await expect(dialog(page).getByRole('heading', { name: 'Oil study of landscape', exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Previous artwork', exact: true })).toBeDisabled()
   await expect(page.locator('.artwork-navigation > span')).toHaveText('01 / 09')
-  await expect(page.locator('.artwork-metadata > div')).toHaveCount(0)
+  await expect(page.locator('.artwork-metadata > div')).toHaveCount(2)
+  await expect(page.locator('.artwork-metadata')).toContainText('Oil')
+  await expect(page.locator('.artwork-metadata')).toContainText('2023')
   await expect(page.locator('.artwork-note, .process-image')).toHaveCount(0)
   await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()
   await expect(dialog(page).getByRole('heading', { name: 'Masquerade', exact: true })).toBeVisible()
@@ -166,7 +172,7 @@ test('artwork buttons still permit horizontal page scrolling and protect selecti
   await page.waitForTimeout(300)
   await page.mouse.move(rect!.x + rect!.width / 2, rect!.y + rect!.height / 2)
   await page.mouse.wheel(150, 1)
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'abstract-acrylic-1')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'colorful-abstract')
   await expect(dialog(page)).not.toBeVisible()
 })
 
@@ -191,10 +197,11 @@ test('one dialog traps focus, excludes the background, and Back to book exits bo
 
 test('usable year data enables the year filter and empty results offer a working reset', async ({ page }) => {
   await page.goto('/')
-  // Fixture data exists in this browser context only; production years remain null.
+  // Fixture changes exist in this browser context only, never in artwork data.
   await page.evaluate(async () => {
     const url = performance.getEntriesByType('resource').find((entry) => entry.name.includes('/src/data/artworks.ts'))!.name
     const module = await import(url) as { artworks: Artwork[] }
+    module.artworks.forEach((artwork) => { artwork.year = null })
     module.artworks[0].year = 2024
   })
   await openIndex(page)
@@ -268,13 +275,14 @@ test('all imported images agree with their intrinsic dimensions and are reachabl
   }
   expect([...visited].sort()).toEqual(artworks.map((artwork) => artwork.id).sort())
   await openIndex(page)
-  await page.locator('[data-index-artwork="oil-landscape-study"]').click()
-  for (let index = 0; index < artworks.length; index++) {
-    await expect(dialog(page).getByRole('heading', { name: artworks[index].title, exact: true })).toBeVisible()
-    await expect.poll(() => page.locator('.viewer-image').evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(artworks[index].width)
+  const ordered = collectionResults(artworks, defaultFilters)
+  await page.locator(`[data-index-artwork="${ordered[0].id}"]`).click()
+  for (let index = 0; index < ordered.length; index++) {
+    await expect(dialog(page).getByRole('heading', { name: ordered[index].title, exact: true })).toBeVisible()
+    await expect.poll(() => page.locator('.viewer-image').evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(ordered[index].width)
     const fit = await fitted(page)
-    expect(fit.naturalHeight).toBe(artworks[index].height)
-    expect(fit.width / fit.height).toBeCloseTo(artworks[index].width / artworks[index].height, 2)
+    expect(fit.naturalHeight).toBe(ordered[index].height)
+    expect(fit.width / fit.height).toBeCloseTo(ordered[index].width / ordered[index].height, 2)
     expect(fit.width).toBeLessThan(fit.availableWidth)
     expect(fit.height).toBeLessThan(fit.availableHeight)
     if (index < artworks.length - 1) await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()

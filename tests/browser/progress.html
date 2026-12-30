@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress overflow fixture</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import { createElement as h, StrictMode, useState } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { BookProgress } from '/src/components/book/BookProgress.tsx'
+
+    const spreads = Array.from({ length: 60 }, (_, index) => ({ id: String(index), label: `Fixture ${index + 1}` }))
+    function Fixture() {
+      const [currentIndex, setIndex] = useState(0)
+      return h('nav', { className: 'reading-controls', 'aria-label': 'Book navigation', style: { maxWidth: '100%' } },
+        h('button', null, 'Previous'),
+        h(BookProgress, { spreads, currentIndex, locked: false, onSelect: (id) => setIndex(Number(id)) }),
+        h('button', null, 'Next'))
+    }
+    createRoot(document.getElementById('root')).render(h(StrictMode, null, h(Fixture)))
+  </script>
+</body>
+</html>

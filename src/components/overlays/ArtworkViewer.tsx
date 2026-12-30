@@ -52,7 +52,6 @@ export function ArtworkViewer({ state, dispatch }: { state: Extract<OverlayState
         <div className="viewer-description">
           <p className="viewer-section">{artwork.section === 'paintings' ? 'PAINTINGS' : 'SKETCHES'}{artwork.year !== null && ` / ${artwork.year}`}</p>
           <h2 id="viewer-title">{artwork.title}</h2>
-          {artwork.titleIsProvisional && <p className="provisional-title">Provisional display title</p>}
           {artwork.isSample && <p>Development sample</p>}
           <dl className="artwork-metadata">{metadata.flatMap(([label, value]) => value === null ? [] : [<div key={label}><dt>{label}</dt><dd>{value}</dd></div>])}</dl>
           {artwork.note && <p className="artwork-note paper-note">{artwork.note}</p>}

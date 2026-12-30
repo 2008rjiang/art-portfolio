@@ -26,6 +26,15 @@ test('section jumps derive their destinations from the layout', () => {
   }
 })
 
+test('revised compositions keep every artwork once in the interior and preserve reading order', () => {
+  const interior = spreads.filter((spread) => spread.section !== 'home').flatMap((spread) => spread.pages)
+  assert.equal(spreads.length, 4)
+  assert.deepEqual(interior.flatMap((page) => page.artworkIds), artworks.map((artwork) => artwork.id))
+  assert.deepEqual(interior.filter((page) => page.section === 'paintings').map((page) => page.artworkIds.length), [2, 3, 2, 2])
+  assert.deepEqual(interior.filter((page) => page.section === 'sketches').map((page) => page.artworkIds.length), [1, 1])
+  for (const page of phonePages.filter((page) => page.section !== 'home')) assert.equal(page.artworkIds.length, 1)
+})
+
 test('progress jumps derive spread destinations from the actual plan and preserve same-spread anchors', () => {
   for (const spread of spreads) {
     const target = navigate('welcome', { type: 'spread', spreadId: spread.id })
@@ -41,9 +50,9 @@ test('desktop controls advance exactly one spread and stop at boundaries', () =>
   const step = (position: typeof pages[number]['id'], direction: -1 | 1) => navigate(position, { type: 'step', direction, mode: 'spread' })
   assert.equal(step('welcome', -1), 'welcome')
   assert.equal(step('welcome', 1), 'oil-landscape-study')
-  assert.equal(step('masquerade', 1), 'abstract-acrylic-1')
+  assert.equal(step('masquerade', 1), 'colorful-abstract')
   assert.equal(step('sisters', 1), 'sisters')
-  assert.equal(step('silver', -1), 'oil-portrait-study')
+  assert.equal(step('silver', -1), 'colorful-abstract')
 })
 
 test('phone controls visit every page in sequence without skipping grouped art', () => {

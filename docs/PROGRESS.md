@@ -1,6 +1,88 @@
 # Project progress
 
-## Current stage — milestone 3
+## Current stage — layered homepage pocket, bookmark depth, and denser artwork layouts
+
+Implemented the latest refinement request using the existing React components, HTML sheet-turn engine, shared profile dialog, and original artwork records. This supersedes the cleaner opening presentation and the earlier fixed 5-spread reading plan. No dependencies, commits, pushes, or deployments were added.
+
+### Homepage and bio pocket
+
+- Inspected `01-opening.png` and `07-home-pocket-bio.png`. Restored the layered name card, kraft/tracing papers, clip, restrained tape, graph-paper note and handwriting. Kept the original three-artwork collage, with its existing artwork IDs/order and layered papers. The large numbered Paintings/Sketches cards stay removed.
+- A proportionate muted olive pocket now holds a ruled cream index card with “About Rachel ↗”, “Bio, fun facts & contact”, and a small ABOUT tab. The curved SVG front covers only the blank lower card; the sleeping cat sits on the pocket, clear of both labels. Mouse hover and keyboard focus lift the semantic button 9 px.
+- Reused the existing 300 ms profile overlay and all its dismissal, focus, paused-background, scroll-lock, mobile and reduced-motion behavior. **Customize the bio, facts, optional portrait/alt, email and résumé in `src/data/site.ts`**; that file was unchanged by this refinement. Missing contact values stay hidden. No prototype or pending-contact labels returned.
+
+### Stationary bookmark and physical turns
+
+- Cause: the old isolated/clipped `.book-pages` made its entire turning-sheet subtree one stacking context, while the ribbon was a higher sibling of that context. Its rightward offset and rotation then painted the cord over moving artwork. Raising/lowering a face inside that isolated subtree could not establish the intended depth.
+- Resting pages and moving sheets now have separate clipped sibling viewports under `.book-pages`. The stationary ribbon is another sibling: resting paper at depth 0, ribbon at 10, clipped turning paper at 20, fixed binding at 30. The ribbon runs beside the gutter, with its top anchor outside the turn viewport and within the cloth frame. Its tassel is outside the moving-page clipping too.
+- Opaque front/back paper naturally occludes the cord when passing over it; no visibility toggle, animation-time hiding, reparenting into a leaf, or disabled turn is used. The rust bookmark and other intentional rust accents remain. Edge-tab selection now uses the existing subtle paper-color change; the rust stroke was removed and visible keyboard focus retained.
+
+### Artwork pagination and fitting
+
+- **4 desktop spreads / 13 phone pages**: opening; two paintings spreads; sketches. The nine paintings occupy four physical pages in **2 / 3 / 2 / 2** groups: stacked portrait/landscape, asymmetric trio, staggered portraits, and a tall portrait pair. Each of the two detailed sketches retains a full physical page. Phones keep one artwork per page.
+- Revised `bookLayout.ts` only for composition/pagination, preserving atomic artwork anchors and source reading order. Section destinations remain landscape/Silver, and progress counts/jumps derive from the actual new plan. Every interior artwork appears exactly once; opening previews are retained rather than adding filler duplicates.
+- Compact section headings, tighter outer margins, 3 px mounts, reduced caption gaps and no individual backing-paper stacks give the images more space. Fitting measures the allocated figure and real caption height, then centers a tight image/caption group; borders follow image proportions without cropping or distortion.
+- Chrome geometry comparison at **1440×900** found **8 of 11 interior images larger** than before: landscape **144×192 → 183×244**, Masquerade **233×192 → 269×222**, gold self-portrait **210×419 → 226×451**, and both sketches increased from 419 to 525 px in height. Fleeting eternity, the first acrylic abstract, and Colorful abstract are smaller within their new groups (249×310, 210×155 and 231×296 respectively); this is the explicit density/readability tradeoff. All remain fully visible and open in the unchanged zoom viewer.
+
+### All works spacing
+
+- Natural-ratio images now fill their card width with narrow borders, consistent 8 px image/caption spacing, equal column widths and stable outer insets. A local ResizeObserver assigns one-pixel grid row spans to avoid large row gaps beneath shorter works. It disconnects while hidden/on unmount and remeasures after filters and resizing.
+- Responsive 4 / 3 / 2 / 1-column layouts use a uniform 24 px desktop or 16 px phone gap. Partial results retain column width rather than stretching into large frames. DOM/filter/viewer order, all sorting controls, exact collection scroll restoration and notebook independence remain intact.
+
+### Verification
+
+- `npm run lint` — passed, no warnings.
+- `npm run typecheck` — passed independently.
+- `npm run build` — passed TypeScript and the Vite production build with the documented portable Node runtime.
+- `npm test` — **21 passed**, including new exact interior coverage/order, composition counts, phone page independence, spread boundaries and responsive anchors.
+- `npm run test:browser` — **47 passed in the final full Chrome run**. New tests verify pocket label/cat/front clearance, hover/focus lift and focus restoration at 1440/390/320 px; stationary ribbon geometry/depth and actual painted occlusion during forward/backward, section and progress turns; tab stroke removal with keyboard focus; and gallery gap/ratio/caption/incomplete-row behavior for All/Paintings/Sketches/year-filtered results at 1440/1024/390/320 px. Existing keyboard, wheel inertia, phone swipes, overlays, reduced motion, viewer zoom, scroll restoration, StrictMode cleanup and all artwork access checks pass.
+- Existing full-book bounds pass **1920×920, 1440×900, 1366×768, 390×844**, plus the **1440×560** scrolling fallback. All thirteen phone pages retain clear artwork/caption bounds.
+- Qualitative screenshot inspection: revised desktop opening and both painting spreads; 320 px pocket; desktop All and partial year-filtered gallery; 390 px gallery; paused forward/back/progress and mid-turn faces. This is separate from automated assertions and is not a physical-device session. Ignored artifacts include `test-results/pocket-*.png`, `bookmark-*.png`, `gallery-spacing-*.png`, and `.tools/refine-*.png` / before/after image geometry.
+- SHA-256 comparison: **0 changes across 16 protected files** (artwork records, profile data, all 11 JPEG originals, 3 retained development SVGs). Existing unrelated worktree edits and the new reference image remain preserved. `git diff --check` passed; no commit or push was performed.
+
+Review at `http://127.0.0.1:5173`: open the pocket, turn in both directions, jump via tabs/progress, then compare All works filters. Actual touch/trackpad hardware, Safari/Firefox, screen readers and high zoom remain manual checks. The engine remains the existing planar HTML sheet hinge rather than a flexible curl. Real profile contact destinations/portrait remain unverified until supplied. Next: review the density tradeoff and confirm final profile/artwork content before publication.
+
+Suggested commit after review: `feat: restore journal pocket and refine artwork pagination`.
+
+## Previous stage — notebook progress, collection filters, and About Rachel
+
+Implemented the requested notebook progress strip and All works filtering/ordering, followed by the opening-page/About and artwork-hierarchy update. The latest request supersedes the earlier visible prototype label and contact-pocket presentation. No dependency, artwork-data replacement, reading-plan rebuild, engine replacement, commit, or push was performed.
+
+### Notebook progress and collection state
+
+- Desktop previous/progress/next controls form one compact group beneath the book. The hint reads “Scroll to turn pages”. Phone navigation retains its single-page counter and usable arrow targets.
+- One accessible button represents each desktop spread in the actual reading plan: currently **5 spreads**, independent of **11 artworks / 13 single pages**. “Spread X of Y” and `aria-current="step"` follow the confirmed engine position. Click, Enter, and Space request real engine jumps. Segments lock during animation; reduced motion confirms immediately. A bounded scrollable strip accommodates future spread growth without overflowing the controls.
+- Global navigation remains Home and All works; the two side tabs remain Paintings and Sketches. No Browse panel or notebook-adjacent filter controls were added.
+- All works owns section, relevant medium, confirmed year/Undated, and Newest first/Oldest first controls. Newest first is the default. Incompatible medium selections reset on section changes; a clear reset, result count, and empty state are provided.
+- `normalizeMedium` in `src/lib/collection.ts` is the documented, conservative label helper (see README). It recognizes confirmed Oil/Acrylic/Charcoal/Pencil variants without filename inference. Mixed/unknown/ambiguous media remain accessible under All. Known years sort in the selected direction; undated works remain last, and equal-year groups retain source ordering.
+- Filtered collection IDs alone determine detail previous/next order when opened there. Closing details restores filters, sorting, exact scroll, and activating entry. Direct book details retain the original section order. Collection operations never reorder the notebook, rebuild its reading plan, or move its confirmed anchor/progress.
+
+### About and visual hierarchy
+
+- The opening left page now has a slightly smaller name card, “Paintings & sketches”, one short introduction, and a lower-left About Rachel button. Large duplicate section-navigation cards and excess opening backing layers were removed. The greeting, sleeping cat, cloth, cream paper, binding, tape, and right-hand artwork arrangement remain; the optional greeting hides below 361 px to preserve breathing room.
+- **`src/data/site.ts` is the single editable profile source** for name, bio, up to three facts, optional portrait with alt text, email, and résumé URL. Starter copy uses only Rachel’s supplied facts. Portrait, email, and résumé remain null and hidden until configured; no dummy links, unavailable labels, or placeholder portrait are published. The existing `welcome: 'hello!'` edit is preserved.
+- About reuses the existing single native dialog, animating from its card for 300 ms. It has a labeled close button, Escape/backdrop dismissal, focus trapping/restoration, scroll locking, paused background navigation, and near-fullscreen internally scrolling phone paper. Reduced motion skips/finishes its animation. Cleanup cancels owned animation/media listeners and releases the modal/scroll lock during remounts. Long scrollable content explicitly starts focus on the intended close control.
+- Artwork mounts now follow the fitted image proportions with a modest border and separate compact captions, rather than leaving the image inside a wide fixed paper rectangle. Studies have more image space, featured works retain substantial height, and complete originals remain visible. All works thumbnails use their natural aspect ratios in the existing gallery grid.
+- Header copy is “RJ / SELECTED ARTWORK”. Repeated public prototype/provisional-title warnings were removed from the footer, index, and viewer; their data fields remain intact. The two brief observation phrases remain.
+- `src/data/artworks.ts`, its existing Artwork/ArtworkImage/AwardPhoto types and optional fields, `src/data/bookLayout.ts`, and the imported originals are preserved. Current populated artwork records take precedence over historical import documents. The physical sheet-turn boundary and existing viewer/zoom remain in place.
+
+### Verification and remaining review
+
+- `npm run lint` — passed, no warnings.
+- `npm run typecheck` — passed as a standalone command.
+- `npm run build` — passed TypeScript and the production Vite build, using the documented portable Node runtime.
+- `npm test` — **20 passed**, covering reading-plan jumps/anchors/boundaries, wheel/swipe intent, conservative medium normalization, combined filters/reset, stable newest/oldest/null-year ordering, original section order, collection context, and image fitting.
+- `npm run test:browser` — **39 passed in the final full Chrome run**. Coverage includes engine-confirmed progress jumps/highlights/locking/boundaries; a 60-spread local-overflow fixture with visible keyboard focus; relevant medium/year/order/reset/empty results; filtered detail order and unchanged notebook progress; collection scroll/focus restoration; existing zoom and dismissal; About at 1440/390/320 px with centered bounds, focus trapping/restoration, Escape/backdrop/close, paused background input, reduced motion, 300 ms animation and remount cleanup; and browser-only long profile/portrait/contact fixtures. Existing physical turns, repeated gestures, phone swipes, section jumps, responsive anchors, and lifecycle checks also pass. Layout bounds cover **1920×920, 1440×900, 1366×768, 390×844**, plus the **1440×560** scrolling fallback. The 320 px opening explicitly checks that the name, introduction, and About card do not overlap.
+- Qualitative inspection: opened browser-generated screenshots of the revised 1440 px opening/artwork/index views, centered desktop About card, 390 px opening/About, and 320 px opening/About. Corrected opening copy overlap, narrow-phone spacing, proportionate thumbnail mounts, and desktop About sizing during this review. This was screenshot inspection, not a physical-device session.
+- Integrity comparison — **0 changes across 16 protected files**: artwork records, reading plan, all 11 JPEG originals, and 3 retained SVG development assets. Existing unrelated edits, including the deleted `READ_FIRST.md` and the `hello!` welcome text, were preserved.
+- `git diff --check` — passed. No dependencies were added; no commit or push was performed.
+
+Browser checks use installed desktop Chrome with emulated viewport/touch input. Physical trackpad/touch hardware, Safari/Firefox, screen readers, and high zoom remain manual review. Optional contact/portrait/résumé rendering was exercised with browser-only fixture values; actual destinations cannot be verified until supplied. Varying notebook page compositions, image optimization, further decorative polish, and broader phone/tablet gallery/viewer redesign remain deferred.
+
+Review the running local preview at `http://127.0.0.1:5173`, open About Rachel, and customize `src/data/site.ts`. Next: confirm profile destinations/assets and final artwork metadata before publication.
+
+Suggested commit after review: `feat: refine portfolio navigation and add About Rachel`.
+
+## Milestone 3 historical record
 
 Implemented the desktop All works index and shared artwork viewer, integrated all 11 imported JPEGs, and corrected image fitting. The existing visual direction, two artwork sections, confirmed reading anchor, and HTML sheet-turn engine are retained. The book now has **5 desktop spreads / 13 single pages** so every imported work is reachable. No dependency was added, the portable Node setup is unchanged, and no commit or push was made.
 
