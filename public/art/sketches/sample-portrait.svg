@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="650" viewBox="0 0 500 650">
+ <defs><pattern id="h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M0 0v7" stroke="#625c4b" stroke-width="1" opacity=".35"/></pattern><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feBlend in="SourceGraphic" mode="soft-light"/></filter></defs>
+ <path fill="#e7dcc3" d="M0 0h500v650H0z"/>
+ <g fill="none" stroke="#615e50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M65 612q12-99 88-126l56-14 11-89q-47-8-65-47-35-5-39-36-14-8-14-35-25-41 6-85-4-60 56-94 52-44 127-20 61 9 70 63 13 16 11 40l18 41 28 25q7 9-13 17l-15 5 6 21q8 11-4 18l-5 27q-7 27-48 28l-7 65 54 27q76 29 69 169"/>
+ <path d="M216 480q-3 68 69 75 49 2 62-72M284 407q-4 43 31 61M182 315q21 5 23 28m-18-55q-22-23-36-4-14 26 14 38m-9-30q14-6 14 15m131-88q27-17 50-2m-43 9q20 1 29-8m-24 5 6 9m22-38 12 6m-3 65 14-1m-22 18q14 5 26-2m-36 17 22-1m-63 24q22 7 37-4M294 138q-11 54-72 89-10 49-32 54"/>
+ <path d="M352 139q-56-66-125-22-50 20-68 88-20 43-33 64M312 98q-63-21-111 30-50 52-56 115m132-131q-67 3-91 71m103-69q-52 25-76 61m104-58q-8 38-62 83m73-74q-13 46-57 68m-71-65q-70 42-66 117"/>
+ <path d="M162 337q-43-10-52 20-47-2-54 42-10 54 47 62 24 24 54-2 48-11 43-63m-79-32q-36 13-32 50 9 33 42 22m22-72q-53 16-37 54 16 23 49 2m-20-55q27 19 9 43m-78-40q-38 42 14 69m-18-60q-42 50 2 73"/>
+ <path d="M145 521q35 16 51 101m-74-71q22 17 39 73m157-91q27 14 34 75m-57-68q22 28 20 84M228 389q29 14 56 6m-57 8 51 10m-49 4 44 8m-45 8 40 7" stroke-width="1"/>
+ </g>
+ <path d="M104 263q-25-41 4-83-4-60 56-94 52-44 127-20 38 5 54 30-58-25-110 8-83 30-95 138l29 21-20 11q-24-1-31 23Z" fill="url(#h)"/>
+ <path d="m226 384 57 23-8 45-56 22Zm-64-48q-43-10-52 20-47-2-54 42-10 54 47 62 24 24 54-2 48-11 43-63Z" fill="url(#h)" opacity=".7"/>
+ <g fill="none" stroke="#8e8670" stroke-width=".7" opacity=".7"><path d="M52 622q18-108 93-146m-61 150q3-80 65-124m208-395q27 27 26 63m-245 65q13-104 103-128M313 361q-36 8-61-15M221 473q-8 90 74 98"/><ellipse cx="254" cy="214" rx="117" ry="144" stroke-dasharray="3 15"/></g>
+ <path fill="#c2b491" opacity=".1" filter="url(#g)" d="M0 0h500v650H0z"/>
+</svg>

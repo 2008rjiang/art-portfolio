@@ -1,0 +1,180 @@
+.book-frame {
+  position: relative;
+  padding: 13px 14px 17px;
+  border-radius: 28px 24px 25px 29px;
+  background: url('/textures/cloth.svg'), linear-gradient(90deg, #4d5832, #414b2d 48%, #26321c 50%, #4b5430 53%, #46502f);
+  border: 1px solid #909060;
+  box-shadow: 0 22px 26px -10px #090f0cba, 0 4px 8px #07100bd9, inset 0 0 0 3px #65704480, inset 0 0 0 6px #27311f80;
+}
+.book-frame::before { content: ''; position: absolute; inset: 8px 8px 11px; border: 1px dashed #b2ad7165; border-radius: 20px; pointer-events: none; }
+.book-pages { display: grid; grid-template-columns: 1fr 1fr; position: relative; border-radius: 16px; box-shadow: 2px 3px 0 #e9d6b8, 4px 5px 0 #9c8f70, 6px 7px 0 #deceb3, 7px 9px 0 #aa9476; }
+.book-page {
+  position: relative;
+  aspect-ratio: .825;
+  min-width: 0;
+  container-type: inline-size;
+  background: url('/textures/paper.svg'), #f0e3cc;
+  color: #293120;
+  border: 1px solid #f8edd9;
+}
+.book-page::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; border-radius: inherit; }
+.page-left { border-radius: 17px 3px 1px 15px; }
+.page-right { border-radius: 3px 16px 17px 1px; }
+.page-left::after { background: linear-gradient(90deg, #8d6d4020, transparent 4%, transparent 89%, #755c2420 97%, #6d542652); box-shadow: inset 3px 0 #fff4, inset 6px 0 #b79c6630; }
+.page-right::after { background: linear-gradient(90deg, #6d54264d, #816d2c10 4%, transparent 10%, transparent 96%, #80603518); box-shadow: inset -3px 0 #fff4; }
+.book-binding { position: absolute; z-index: 8; top: 7%; bottom: 5%; left: calc(50% - 2px); width: 4px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.book-binding i { height: 5px; width: 6px; background: #decc9b; border-radius: 50%; border: 1px solid #98814f; box-shadow: 0 1px 1px #493a2b; }
+.book-ribbon { position: absolute; top: 7px; bottom: 13%; width: 8px; left: calc(50% + 16px); z-index: 7; pointer-events: none; border-radius: 6px; transform: rotate(1.1deg); background: repeating-linear-gradient(85deg, #8e3c22 0 1px, #cc6a36 1px 3px, #ab4922 3px 5px); box-shadow: 2px 1px 3px #4a2b2250; }
+.book-ribbon::after { content: ''; position: absolute; bottom: -19px; left: -4px; width: 16px; height: 25px; background: repeating-linear-gradient(85deg, transparent 0 1px, #9f4927 1px 3px); clip-path: polygon(24% 0, 74% 0, 100% 100%, 0 100%); }
+.book-tabs { position: absolute; top: 17%; right: -37px; bottom: 30%; display: flex; flex-direction: column; gap: 17px; width: 51px; z-index: -1; }
+.book-tab { writing-mode: vertical-rl; border: 1px solid #cfbb92; border-radius: 0 15px 17px 0; background: url('/textures/paper.svg'), #e2d0ad; font-family: var(--serif); font-size: clamp(17px, 1.9vw, 28px); font-weight: bold; flex: 1; width: 100%; min-height: 110px; display: flex; align-items: center; justify-content: center; padding-left: 8px; box-shadow: 4px 5px 5px #0b1b2038; transition: padding .15s, background-color .15s; }
+.book-tab:hover { background-color: #f2e3c4; padding-left: 15px; }
+.book-tab[aria-current] { background-color: #d5d5a9; }
+.book-tab[aria-current]::after { content: ''; position: absolute; width: 3px; height: 60px; margin-right: 30px; background: var(--rust); border-radius: 60% 30% 55% 25%; }
+.paper-note { background: url('/textures/paper.svg'), #f8eedb; box-shadow: 1px 3px 4px #5e472638; border: 1px solid #fbf3df; }
+.kraft-paper { background: url('/textures/paper.svg'), #c5a271; border: 1px solid #d8bd91; box-shadow: 1px 2px 3px #57472230; }
+.graph-paper { background-color: #f0e7d3; background-image: url('/textures/paper.svg'), linear-gradient(#7793a044 1px, transparent 1px), linear-gradient(90deg, #7793a044 1px, transparent 1px); background-size: auto, 17px 17px, 17px 17px; }
+.handwritten { font-family: var(--hand); font-size: 4cqw; font-style: italic; line-height: 1.45; }
+.pencil-underline { display: block; width: 50%; height: 6px; background: var(--rust); clip-path: polygon(0 65%, 31% 18%, 62% 6%, 100% 42%, 94% 64%, 55% 42%, 22% 53%, 0 100%); }
+.tape { display: block; position: absolute; z-index: 4; width: 21%; height: 7%; background: url('/textures/paper.svg'), #d5bd889e; border: 1px solid #ddcb9c99; transform: rotate(-9deg); box-shadow: 0 1px 1px #58452621; clip-path: polygon(2% 0, 99% 4%, 98% 93%, 0 100%); }
+.tape-rust { background: url('/textures/paper.svg'), #b7522e; border-color: #a94828; }
+.paperclip { position: absolute; left: 20%; top: -9%; width: 4.8%; height: 26%; transform: rotate(-13deg); border: 2px solid #b3aa8c; border-radius: 15px; z-index: 5; box-shadow: 1px 1px 2px #48371c; }
+.paperclip::after { content: ''; position: absolute; inset: 1px 3px 4px 1px; border: 1px solid #f7edd2; border-radius: inherit; }
+.botanical-doodle { width: 100%; height: 100%; color: #48533e; opacity: .52; }
+
+/* Opening page: composed paper layers follow the page, never the viewport. */
+.welcome-composition, .collage-composition, .art-composition { position: relative; width: 100%; height: 100%; }
+.welcome-backing { position: absolute; inset: 4.5% 9% 15% 9%; transform: rotate(-5deg); }
+.tracing-sheet { position: absolute; top: 11%; left: 6%; width: 31%; height: 48%; background: #f8f1d970; transform: rotate(-8deg); border: 1px solid #fdf5dfad; box-shadow: 0 2px 3px #75644120; padding: 6%; }
+.identity-note { position: absolute; top: 6.5%; left: 22%; width: 69%; height: 39%; transform: rotate(-2deg); padding: 7% 4% 2%; text-align: center; }
+.identity-note::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 6px; background: #f8eedb; clip-path: polygon(0 0, 100% 0, 100% 45%, 97% 80%, 93% 30%, 89% 65%, 85% 40%, 81% 85%, 77% 40%, 73% 70%, 69% 20%, 65% 80%, 61% 35%, 57% 70%, 53% 45%, 49% 95%, 45% 35%, 41% 70%, 37% 50%, 33% 80%, 29% 40%, 25% 90%, 21% 50%, 17% 75%, 13% 30%, 9% 85%, 5% 55%, 0 95%); }
+.identity-note .tape { top: 5%; right: -5%; width: 32%; height: 11%; transform: rotate(13deg); }
+.identity-note h1 { font-family: var(--serif); font-size: 16.6cqw; font-weight: 700; line-height: .8; letter-spacing: -.9cqw; }
+.identity-note h1 > span { display: block; }
+.identity-tagline { white-space: pre-line; font-size: 3.55cqw; line-height: 1.25; margin-top: 6%; color: #2b2a20; }
+.identity-note .pencil-underline { width: 48%; margin: 3% 0 0 auto; }
+.section-cards { position: absolute; top: 48%; left: 19%; width: 74%; display: grid; gap: 11px; z-index: 3; }
+.section-card { display: grid; grid-template-columns: 27% 14% 1fr 8%; align-items: center; gap: 2%; width: 100%; background: url('/textures/paper.svg'), #f4e8d1; border: 1px solid #fff5e2; box-shadow: 1px 3px 4px #5e472638; text-align: left; padding: 2%; min-height: 15cqw; transition: transform .15s, background-color .15s; }
+.section-card:hover { transform: rotate(-1deg) translateY(-2px); background-color: #fff4df; }
+.section-card img { width: 100%; aspect-ratio: 1.2; object-fit: cover; border: 2px solid #dac8a8; }
+.section-card .section-number { font-family: var(--serif); font-size: 7cqw; align-self: start; padding-top: 6%; font-weight: bold; letter-spacing: -.5cqw; }
+.section-card-copy { display: flex; flex-direction: column; gap: 1.6cqw; padding-left: 2%; }
+.section-card-copy strong { font-family: var(--serif); font-size: 4.8cqw; font-weight: 600; text-decoration: underline; text-decoration-color: #aa4a2d90; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.section-card-copy > span { font-size: 2.1cqw; line-height: 1.3; }
+.section-arrow { font-family: var(--serif); font-size: 5cqw; }
+.welcome-note { position: absolute; bottom: 8%; left: 42%; width: 38%; padding: 2% 3% 3%; transform: rotate(-7deg); z-index: 2; }
+.welcome-note > span:first-child { font-family: var(--hand); font-style: italic; font-size: 3.6cqw; white-space: pre-line; line-height: 1.2; display: block; }
+.welcome-note .pencil-underline { margin: 3% 0 0 auto; width: 45%; }
+.cat-doodle { position: absolute; width: 25%; height: 11%; bottom: 2%; right: 3%; color: #645d48; transform: rotate(3deg); }
+.contact-pocket { position: absolute; bottom: 1%; left: 1%; width: 46%; height: 18%; z-index: 4; }
+.contact-slip { position: absolute; left: 15%; width: 76%; height: 100%; background: url('/textures/paper.svg'), #f6ecd7; border: 1px solid #fcf4de; padding: 5% 7% 17%; transform: rotate(-1deg); box-shadow: 0 0 2px #4e3f2680; display: flex; flex-direction: column; gap: 3%; }
+.contact-slip a, .unconfigured-contact { font-size: 2.45cqw; text-decoration: none; line-height: 1.35; padding-bottom: 4%; }
+.contact-slip > :first-child { border-bottom: 1px solid #8a8767; }
+.contact-slip small { display: block; font-size: 1.7cqw; color: #676047; }
+.contact-email { display: block; font-size: 1.9cqw; overflow-wrap: anywhere; user-select: text; }
+.pocket-front { position: absolute; inset: 0; background: url('/textures/paper.svg'), linear-gradient(125deg, #dbc297, #c5a273); clip-path: polygon(0 37%, 14% 41%, 24% 82%, 83% 82%, 100% 46%, 100% 100%, 0 100%); pointer-events: none; border: 1px solid #f5dbaf; filter: drop-shadow(0 -1px 1px #513e2f80); }
+
+/* Opening collage: individual replaceable illustrations, not a screenshot. */
+.collage-graph { position: absolute; inset: 4% 7% 24% 14%; transform: rotate(.8deg); border: 1px solid #faf0d9; box-shadow: 1px 2px 3px #68523733; }
+.collage-tracing { position: absolute; left: 5%; top: 4%; width: 35%; height: 46%; background: #f7f0df65; padding: 3%; transform: rotate(5deg); border: 1px solid #fff4d990; }
+.collage-green { position: absolute; bottom: 7%; left: 9%; width: 32%; height: 37%; background: url('/textures/paper.svg'), #929570; transform: rotate(5deg); box-shadow: 1px 2px 2px #6a54292b; }
+.artwork { position: relative; background: url('/textures/paper.svg'), #f8edd7; padding: 2.7%; border: 1px solid #fffae9; box-shadow: 1px 3px 5px #5d4b3640; }
+.artwork-mat { width: 100%; display: flex; justify-content: center; }
+.artwork img { width: 100%; height: auto; display: block; }
+.artwork figcaption { padding-top: 3%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.artwork-title { font-family: var(--serif); font-size: 3.2cqw; font-weight: 600; }
+.artwork-meta { font-size: max(10px, 1.55cqw); color: #655d49; text-align: right; }
+.taped::before { content: ''; position: absolute; z-index: 2; top: -3%; left: 37%; width: 24%; height: 6%; background: url('/textures/paper.svg'), #d6bd87b5; border: 1px solid #e2cca2a8; transform: rotate(-10deg); }
+.collage-feature { position: absolute; top: 8%; left: 22%; width: 70%; transform: rotate(-1.5deg); padding: 2.4%; }
+.collage-portrait { position: absolute; left: 6%; bottom: 12%; width: 36%; transform: rotate(-4deg); padding: 2%; z-index: 2; }
+.collage-small { position: absolute; right: 7%; bottom: 15%; width: 46%; transform: rotate(2deg); padding: 1.7%; z-index: 2; }
+.collage-note { position: absolute; bottom: 4%; right: 11%; text-align: center; font-size: 3.65cqw; transform: rotate(-5deg); }
+.rust-star { position: absolute; font-family: var(--hand); font-size: 7cqw; color: var(--rust); top: 5%; right: -20%; transform: rotate(15deg); }
+.collage-sample { position: absolute; bottom: 1.5%; left: 8%; right: 5%; font-size: 1.65cqw; text-align: center; color: #74694f; }
+
+/* Interior spreads keep the illustrations clear of decoration. */
+.page-heading { position: absolute; top: 5%; left: 9%; width: 83%; min-height: 11%; display: flex; align-items: center; padding: 3% 5%; transform: rotate(-1deg); z-index: 2; }
+.page-heading h2 { font-family: var(--serif); font-size: 6.4cqw; line-height: 1.1; }
+.eyebrow { display: block; margin-top: 5px; font-size: 1.7cqw; letter-spacing: 1px; }
+.pencil-doodle { width: 25%; margin-left: auto; color: #626044; }
+.page-heading .tape { top: -15%; left: 49%; width: 15%; height: 28%; }
+.art-backing { position: absolute; top: 20%; left: 8%; width: 83%; bottom: 8%; transform: rotate(-3deg); }
+.art-tracing { position: absolute; right: 3%; top: 26%; width: 25%; height: 54%; background: #f9f0d9b0; transform: rotate(4deg); }
+.composed-artworks { position: absolute; top: 21%; left: 12%; width: 78%; bottom: 12%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; }
+.composed-artworks .artwork { width: 100%; }
+.feature-composition .composed-artworks { top: 23%; bottom: 12%; }
+.feature-composition .artwork { max-width: 100%; width: fit-content; }
+.feature-composition .artwork img { width: auto; max-width: 100%; height: 67cqw; }
+.feature-composition .artwork figcaption { flex-direction: column; gap: 3px; }
+.feature-composition .artwork-title { font-size: 3.7cqw; }
+.feature-composition .artwork-meta { font-size: max(10px, 1.7cqw); text-align: left; }
+.paintings-composition.studies-composition .artwork { width: fit-content; max-width: 100%; padding: 1.8cqw; }
+.paintings-composition.studies-composition .artwork img { width: auto; height: 29cqw; max-width: 100%; }
+.paintings-composition.studies-composition .artwork figcaption { flex-direction: column; gap: 3px; }
+.studies-composition .composed-artworks .artwork:first-child { transform: rotate(1deg); }
+.studies-composition .composed-artworks .artwork:nth-child(2) { width: 81%; transform: rotate(-2deg); }
+.paintings-composition.studies-composition .composed-artworks .artwork:nth-child(2) { width: fit-content; }
+.studies-composition .composed-artworks .artwork:nth-child(2)::before { left: 76%; background-color: #ac5238b5; }
+.margin-note { position: absolute; bottom: 4.5%; right: 12%; transform: rotate(-4deg); font-size: 3.5cqw; }
+.sample-stamp { position: absolute; bottom: 1.6%; left: 10%; font-size: 1.5cqw; letter-spacing: .7px; color: #736b54; }
+.sketches-composition .art-backing { background-color: #c9b48c; }
+.sketches-composition.feature-composition .artwork { transform: rotate(-2deg); }
+.sketches-composition.studies-composition .composed-artworks { flex-direction: row; align-items: flex-start; top: 23%; gap: 5%; }
+.sketches-composition.studies-composition .composed-artworks .artwork { width: 48%; }
+.sketches-composition.studies-composition .composed-artworks .artwork:nth-child(2) { margin-top: 31%; }
+.sketches-composition.studies-composition .artwork figcaption { flex-direction: column; }
+.sketches-composition.studies-composition .artwork-title { font-size: 2.8cqw; }
+.sketches-composition.studies-composition .artwork-meta { font-size: 1.7cqw; text-align: left; }
+
+@media (max-width: 760px) {
+  .book-frame { padding: 9px 10px 13px; border-radius: 16px 13px 15px 16px; }
+  .book-frame::before { inset: 5px 5px 7px; border-radius: 12px; }
+  .book-pages { display: block; border-radius: 9px; box-shadow: 2px 2px #d2bf9c, 4px 4px #a18d6a, 5px 6px #dcc9a5; }
+  .book-page { aspect-ratio: .58; border-radius: 9px 7px 10px 9px; }
+  .page-left::after { background: linear-gradient(90deg, #80683728, transparent 5%, transparent 97%, #80603510); }
+  .book-binding { display: none; }
+  .book-ribbon { left: 6px; width: 4px; top: 22px; bottom: 12%; }
+  .book-ribbon::after { left: -2px; width: 9px; height: 18px; bottom: -13px; }
+  .book-tabs { width: 35px; right: -27px; top: 19%; bottom: 30%; gap: 12px; }
+  .book-tab { font-size: 18px; min-height: 130px; border-radius: 0 10px 12px 0; padding-left: 4px; }
+  .book-tab:hover { padding-left: 4px; }
+  .book-tab[aria-current]::after { margin-right: 23px; width: 2px; }
+  .identity-note { top: 7%; left: 17%; width: 74%; height: 35%; padding-top: 9%; }
+  .identity-note h1 { font-size: 20cqw; line-height: .84; letter-spacing: -1cqw; }
+  .identity-tagline { font-size: 4.1cqw; margin-top: 7%; }
+  .identity-note .tape { top: 4%; right: -4%; }
+  .section-cards { top: 46%; left: 10%; width: 84%; gap: 13px; }
+  .section-card { min-height: 21cqw; grid-template-columns: 24% 13% 1fr 8%; gap: 3%; padding: 3%; }
+  .section-card .section-number { font-size: 8cqw; }
+  .section-card-copy strong { font-size: 5.5cqw; }
+  .section-card-copy > span { font-size: max(10px, 2.65cqw); }
+  .section-card-copy { gap: 2.2cqw; }
+  .section-arrow { font-size: 6cqw; }
+  .welcome-note { bottom: 12%; left: 58%; width: 37%; padding: 3%; }
+  .welcome-note > span:first-child { font-size: 4.3cqw; }
+  .contact-pocket { width: 57%; height: 17%; left: 1%; bottom: 2%; }
+  .contact-slip { padding-top: 6%; }
+  .contact-slip a, .unconfigured-contact { font-size: max(12px, 3.35cqw); }
+  .contact-slip small { font-size: max(10px, 2.5cqw); }
+  .contact-email { font-size: 2.8cqw; }
+  .cat-doodle { right: 1%; bottom: 4%; width: 30%; }
+  .collage-feature { width: 76%; left: 17%; top: 8%; }
+  .collage-portrait { width: 44%; bottom: 17%; left: 5%; }
+  .collage-small { bottom: 23%; width: 45%; right: 4%; }
+  .collage-note { font-size: 4.6cqw; bottom: 6%; right: 16%; }
+  .collage-sample { font-size: 2.3cqw; bottom: 2%; line-height: 1.5; }
+  .page-heading { top: 6%; width: 83%; min-height: 12%; }
+  .page-heading h2 { font-size: 9cqw; }
+  .eyebrow { font-size: 2.7cqw; letter-spacing: .6px; margin-top: 8px; }
+  .pencil-doodle { width: 23%; }
+  .feature-composition .composed-artworks { top: 23%; bottom: 17%; left: 8%; width: 85%; }
+  .feature-composition .artwork { width: 100%; padding: 4%; }
+  .feature-composition .artwork img { width: auto; height: auto; max-height: 88cqw; max-width: 100%; }
+  .feature-composition .artwork figcaption { padding-top: 5%; gap: 8px; }
+  .feature-composition .artwork-title { font-size: 5.3cqw; }
+  .feature-composition .artwork-meta { font-size: max(11px, 3cqw); }
+  .margin-note { bottom: 8%; font-size: 4.4cqw; right: 9%; }
+  .sample-stamp { bottom: 2%; left: 8%; font-size: 2.1cqw; letter-spacing: .3px; }
+  .art-backing { top: 27%; bottom: 15%; }
+  .art-tracing { top: 30%; height: 50%; }
+}

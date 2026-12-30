@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+async function expectUsableLayout(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+  for (const tab of await page.getByRole('navigation', { name: 'Artwork sections' }).getByRole('button').all()) {
+    await expect(tab).toBeInViewport()
+    const box = await tab.boundingBox()
+    if (!box) throw new Error('Missing tab')
+    expect(await tab.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return hit === element || element.contains(hit)
+    })).toBeTruthy()
+  }
+  const images = page.locator('.artwork img')
+  for (const image of await images.all()) {
+    await expect.poll(() => image.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0)).toBeTruthy()
+    const imageBox = await image.boundingBox()
+    const pageBox = await image.locator('xpath=ancestor::section').boundingBox()
+    if (!imageBox || !pageBox) throw new Error('Missing artwork bounds')
+    expect(imageBox.x).toBeGreaterThanOrEqual(pageBox.x)
+    expect(imageBox.y).toBeGreaterThanOrEqual(pageBox.y)
+    expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(pageBox.y + pageBox.height)
+  }
+  for (const composition of await page.locator('.art-composition').all()) {
+    const headingBox = await composition.locator('.page-heading').boundingBox()
+    const noteBox = await composition.locator('.margin-note').boundingBox()
+    if (!headingBox || !noteBox) throw new Error('Missing composition bounds')
+    for (const artwork of await composition.locator('.artwork').all()) {
+      const imageBox = await artwork.locator('img').boundingBox()
+      const captionBox = await artwork.locator('figcaption').boundingBox()
+      if (!imageBox || !captionBox) throw new Error('Missing artwork bounds')
+      expect(imageBox.y).toBeGreaterThan(headingBox.y + headingBox.height)
+      expect(captionBox.y + captionBox.height).toBeLessThan(noteBox.y)
+    }
+  }
+}
+
+test('desktop opening, section cards, tabs, and arrow boundaries', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Rachel Jiang' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+  await expect(page.locator('.book-page')).toHaveCount(2)
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/opening-desktop.png', fullPage: true })
+  await page.getByRole('navigation', { name: 'Explore the sketchbook' }).getByRole('button', { name: /01 Paintings/ }).click()
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'lake')
+  await expect(page.getByText('By the water', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Paintings', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/paintings-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await expect(page.getByText('Portrait study', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled()
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/sketches-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Previous page' }).click()
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'lake')
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
+  expect(errors).toEqual([])
+})
+
+test('phone pages and resizing retain the current artwork', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.book-page')).toHaveCount(1)
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/opening-phone.png', fullPage: true })
+  await page.getByRole('button', { name: 'Paintings', exact: true }).click()
+  await expect(page.getByText('By the water', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.getByText('A little yellow', { exact: true })).toBeVisible()
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'lemons')
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/paintings-phone.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.getByText('A little yellow', { exact: true })).toBeVisible()
+  await expect(page.locator('.book-page')).toHaveCount(2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'lemons')
+  await expect(page.getByText('A little yellow', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
+  await expect(page.getByText('Portrait study', { exact: true })).toBeVisible()
+  await expectUsableLayout(page)
+  await page.screenshot({ path: 'test-results/sketches-phone.png', fullPage: true })
+  await page.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.getByText('A study of hands', { exact: true })).toBeVisible()
+})
+
+test('keyboard, reduced motion, and unconfigured contact remain safe', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
+  await expect(page.getByText('Email to come', { exact: true })).toBeVisible()
+  await expect(page.getByText('Coming soon', { exact: true })).toBeVisible()
+  await page.locator('#sketchbook').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'lake')
+  await page.keyboard.press('End')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'portrait')
+  await page.keyboard.press('Home')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
+  await page.locator('.contact-slip').evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+  })
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
+  await page.evaluate(() => window.getSelection()?.removeAllRanges())
+  await page.getByRole('button', { name: 'Home', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('navigation', { name: 'Explore the sketchbook' }).getByRole('button').first()).toBeFocused()
+})
+
+test('every phone page has loaded images and clear artwork/caption margins', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  for (let index = 0; index < 8; index++) {
+    await expectUsableLayout(page)
+    await expect(page.locator('.page-counter')).toHaveText(`${String(index + 1).padStart(2, '0')} / 08`)
+    if (index < 7) await page.getByRole('button', { name: 'Next page' }).click()
+  }
+  await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled()
+})
