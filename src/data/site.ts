@@ -9,7 +9,7 @@ export const site = {
   portrait: null as { src: string; alt: string } | null,
   welcome: 'hello!',
   // Add your real email address and résumé URL here. Null values stay hidden.
-  email: null as string | null,
+  email: 'r.jiang@duke.edu',
   resumeUrl: null as string | null,
   isPrototype: true,
 }
