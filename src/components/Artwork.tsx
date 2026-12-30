@@ -1,11 +1,18 @@
+import { useContext } from 'react'
 import { getArtwork } from '../data/artworks'
+import { ArtworkActions } from './ArtworkActions'
 
 export function Artwork({ id, className = '', preview = false }: { id: string; className?: string; preview?: boolean }) {
   const artwork = getArtwork(id)
+  const open = useContext(ArtworkActions)
   return (
-    <figure className={`artwork ${className}`}>
+    <figure className={`artwork ${preview ? 'artwork-preview' : ''} ${className}`}>
       <div className="artwork-mat">
-        <img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} draggable={false} />
+        <button type="button" className="artwork-open" data-book-artwork data-artwork-id={id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={(event) => {
+          if (!window.getSelection()?.toString()) open?.(id, event.currentTarget)
+        }}>
+          <img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} draggable={false} />
+        </button>
       </div>
       {!preview && <figcaption>
         <span className="artwork-title">{artwork.title}</span>

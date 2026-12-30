@@ -1,11 +1,14 @@
 import type { BookPagePlan, BookSection } from '../../data/bookLayout'
 import { site } from '../../data/site'
+import { artworks } from '../../data/artworks'
 import { Artwork } from '../Artwork'
 import { ContactSlip } from '../ContactSlip'
 import { BotanicalDoodle, CatDoodle, PencilDoodle } from '../Decorations'
 import { PaperNote } from '../PaperNote'
 
 function WelcomePage({ onSelect }: { onSelect: (section: BookSection) => void }) {
+  const painting = artworks.find((artwork) => artwork.section === 'paintings')!
+  const sketch = artworks.find((artwork) => artwork.section === 'sketches')!
   return <div className="welcome-composition">
     <div className="welcome-backing kraft-paper" aria-hidden="true" />
     <div className="tracing-sheet" aria-hidden="true"><BotanicalDoodle /></div>
@@ -18,13 +21,13 @@ function WelcomePage({ onSelect }: { onSelect: (section: BookSection) => void })
     </PaperNote>
     <nav className="section-cards" aria-label="Explore the sketchbook">
       <button className="section-card" onClick={() => onSelect('paintings')}>
-        <img src="/art/paintings/sample-botanical.svg" alt="" />
+        <img src={painting.image} alt="" />
         <span className="section-number">01</span>
         <span className="section-card-copy"><strong>Paintings</strong><span>Colour, light &<br />everyday things.</span></span>
         <span className="section-arrow" aria-hidden="true">⟶</span>
       </button>
       <button className="section-card" onClick={() => onSelect('sketches')}>
-        <img src="/art/sketches/sample-street.svg" alt="" />
+        <img src={sketch.image} alt="" />
         <span className="section-number">02</span>
         <span className="section-card-copy"><strong>Sketches</strong><span>Studies, ideas &<br />process work.</span></span>
         <span className="section-arrow" aria-hidden="true">⟶</span>

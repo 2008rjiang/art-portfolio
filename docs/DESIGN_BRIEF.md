@@ -9,25 +9,27 @@ Show Rachel Jiang's traditional paintings and sketches to recruiters following a
 - Desktop: the desk, spine, and book stay anchored; deliberate horizontal scrolling triggers physical-looking page turns. The book itself does not slide sideways.
 - Phone: one readable page at a time; swipe sideways to turn pages. Do not shrink the desktop spread to phone width.
 - Exactly two artwork section tabs: Paintings and Sketches.
-- Within each section, group by year, newest first.
-- Each artwork has title, medium, size, year, and useful alt text.
+- Within each section, keep a stable curated order. Show year filtering only after confirmed years are supplied; grouping by year remains an optional future content decision.
+- Each artwork has a stable ID, display label and useful alt text; show medium, size, year and notes only when supplied/verified.
 - Desktop compositions vary: large paintings and occasional clusters of smaller sketches.
 - A plain-text contact note/bookmark contains the real email and a resume link. It remains easy to find, select, copy, and activate without triggering a turn.
 - Small visible previous/next buttons and keyboard controls provide alternatives to gestures.
-- Eventual: All works opens a vertically scrollable thumbnail index with section/year filters. Clicking an artwork opens a detail overlay with metadata, optional personal/process material, and previous/next artwork controls. Closing either overlay restores the same book position.
+- All works opens a vertically scrollable thumbnail index with section filters and a conditional year filter. Artwork activation opens the shared detail viewer with available metadata, optional supplied notes/process material, bounded previous/next navigation, and working zoom/fit. Closing restores book/index context.
 
-## Current prototype (milestones 1–2)
+## Current prototype (milestones 1–3)
 - React + TypeScript + Vite with plain CSS, preserving the existing repository and README.
-- One opening spread, one representative paintings spread, and one representative sketches spread.
+- One opening spread, three paintings spreads, and one sketches spread, containing all 11 imported originals without changing the page-turn engine or two-section structure.
 - Working Home, Paintings, Sketches, opening section cards, previous/next buttons, and keyboard navigation. Exactly two artwork tabs.
 - Phone uses readable single pages and previous/next controls; separate artwork pages replace desktop clusters. A canonical page anchor survives resizing without resetting reading position.
 - Milestone 2 adds width/height-aware sizing, physical-looking HTML sheet turns, deliberate horizontal wheel/trackpad bursts, and single-owner phone swipes. The book starts open. StPageFlip 2.0.7 failed the cleanup evaluation; the approved fallback path uses paired 3D HTML sheet faces with a fixed gutter, not flexible curling. See README and PROGRESS for the specific blocker.
 - One authoritative confirmed page anchor drives all controls. Animation completion confirms changes. Busy requests are dropped; resizing cancels an unfinished turn and retains the confirmed anchor. Reduced motion navigates immediately.
 - Reserve header, navigation, footer, frame thickness, and protruding tabs when sizing the scene. Ordinary desktop sizes fit fully; desktop windows shorter than 700 CSS px scroll normally to retain readable proportions.
 - Desktop spreads use one primary section heading, a smaller contextual heading on the facing page, restrained staggered paper layers, and optional margin notes from page data. Phone pages retain full section context. Keep one discreet visible prototype label and sample flags in data/documentation.
-- No cover introduction, All works, artwork detail overlays, final artwork replacement, or additional decorative polish in milestone 2.
+- Milestone 3 prioritizes desktop functionality: single-dialog index/detail views, preserved filters/scroll/focus, inactive background book, and consistent cancel-on-open behavior during unfinished turns. Artwork buttons permit horizontal wheel/swipe gestures when overlays are closed; ordinary controls/contact/selection/zoom remain protected.
+- Imported JPEGs remain unchanged. Filename-based labels are provisional; no years, physical sizes, media, personal notes or process images are invented. Development SVGs remain clearly separate in data, outside the active portfolio. Book/viewer images fit completely at portrait, square, landscape and panoramic proportions, reserving caption space.
+- A closed-cover introduction, phone/tablet overlay improvements, final metadata/contact confirmation, optimization and further decorative polish remain outside milestone 3.
 - Keep the page rendering boundary in `src/components/book/BookEngine.tsx`; content remains semantic HTML independent of future engine internals.
-- Use explicitly labeled local illustration samples until real artwork is supplied. Keep identity/contact, artwork metadata, and page compositions in separate data files.
+- Keep identity/contact, artwork metadata, and page compositions in separate data files. Do not treat concept/reference images or retained development samples as Rachel's original work.
 
 ## Materials and mood
 Realistic paper and cloth with hand-drawn details. Lightly used: fresh warm cream pages, neat cloth, small pieces of tape, and pencil traces. Playful, warm, tactile, slightly mischievous. No heavily aged parchment, stains, extensive fraying, or antique treatment.

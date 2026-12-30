@@ -1,0 +1,50 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Dispatch } from 'react'
+import { artworks } from '../../data/artworks'
+import { collectionResults, collectionYears, defaultFilters } from '../../lib/collection'
+import type { CollectionFilters } from '../../lib/collection'
+import type { CollectionContext, OverlayAction } from '../../lib/overlayState'
+
+export function CollectionPanel({ context, active, dispatch }: { context: CollectionContext; active: boolean; dispatch: Dispatch<OverlayAction> }) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const results = collectionResults(artworks, context.filters)
+  const years = collectionYears(artworks)
+
+  useLayoutEffect(() => {
+    if (active && scroller.current) {
+      scroller.current.scrollTop = context.scrollTop
+      const entry = Array.from(scroller.current.querySelectorAll<HTMLButtonElement>('[data-index-artwork]')).find((button) => button.dataset.indexArtwork === context.focusArtworkId)
+      entry?.focus({ preventScroll: true })
+    }
+  }, [active, context])
+
+  const filter = (update: Partial<CollectionFilters>) => dispatch({ type: 'filter', filters: { ...context.filters, ...update } })
+  return <section className="collection-panel overlay-paper" hidden={!active} aria-labelledby="collection-title">
+    <header className="overlay-header">
+      <div className="overlay-heading"><h2 id="collection-title">All works</h2><span className="handwritten">a collected index</span></div>
+      <button type="button" className="paper-control" data-dialog-focus onClick={() => dispatch({ type: 'close' })}>Back to book <span aria-hidden="true">×</span></button>
+    </header>
+    <div className="collection-toolbar">
+      <div className="collection-filters" role="group" aria-label="Filter artworks by section">
+        {(['all', 'paintings', 'sketches'] as const).map((section) => <button type="button" key={section} aria-pressed={context.filters.section === section} onClick={() => filter({ section })}>{section === 'all' ? 'All' : section === 'paintings' ? 'Paintings' : 'Sketches'}</button>)}
+      </div>
+      {years.length > 0 && <label className="year-filter">Year <select value={context.filters.year} onChange={(event) => filter({ year: event.target.value === 'all' || event.target.value === 'undated' ? event.target.value : Number(event.target.value) })}>
+        <option value="all">All years</option>
+        {years.map((year) => <option key={year} value={year}>{year}</option>)}
+        {artworks.some((item) => item.year === null) && <option value="undated">Undated</option>}
+      </select></label>}
+    </div>
+    <div className="collection-scroll" ref={scroller} tabIndex={0} aria-label="Artwork collection">
+      {results.length ? <ul className="collection-grid">
+        {results.map((artwork) => <li key={artwork.id}>
+          <button type="button" className="collection-entry" data-index-artwork={artwork.id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={() => dispatch({ type: 'open-index-artwork', artworkId: artwork.id, order: results.map((item) => item.id), scrollTop: scroller.current?.scrollTop ?? 0 })}>
+            <span className="collection-image"><img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} loading="lazy" /></span>
+            <span className="collection-caption">{artwork.title}{artwork.year !== null && <span> · {artwork.year}</span>}</span>
+            {artwork.isSample && <small>Development sample</small>}
+          </button>
+        </li>)}
+      </ul> : <div className="collection-empty" role="status"><p>No works match these filters.</p><button type="button" className="paper-control" onClick={() => dispatch({ type: 'filter', filters: defaultFilters })}>Show all works</button></div>}
+    </div>
+    <footer className="collection-footer"><span role="status">{results.length} {results.length === 1 ? 'work' : 'works'}</span><span>Display titles to confirm</span></footer>
+  </section>
+}

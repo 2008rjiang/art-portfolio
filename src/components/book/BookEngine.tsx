@@ -7,7 +7,7 @@ import { swipeDirection, WheelTurnGate } from '../../lib/bookGestures'
 import type { Direction } from '../../lib/bookGestures'
 import { BookPage } from './BookPage'
 
-export type BookEngineHandle = { request: (action: NavigationAction) => void }
+export type BookEngineHandle = { request: (action: NavigationAction) => void; cancelPendingTurn: () => void }
 type Props = {
   ref: Ref<BookEngineHandle>
   position: PageId
@@ -15,17 +15,19 @@ type Props = {
   onConfirm: (position: PageId) => void
   onBusyChange: (busy: boolean) => void
   onSelect: (section: BookSection) => void
+  paused: boolean
 }
 type Turn = { from: PageId; to: PageId; mode: ReadingMode; direction: Direction; restoreFocus: boolean }
 type TouchStart = { id: number; x: number; y: number; time: number }
-const protectedTarget = 'a, button, input, textarea, select, [contenteditable="true"], [data-no-navigation]'
+// Artwork buttons explicitly permit wheel/swipe navigation. Other controls stay protected.
+const protectedTarget = 'a, button:not([data-book-artwork]), input, textarea, select, [contenteditable="true"], [data-no-navigation]'
 const hasSelection = () => Boolean(window.getSelection()?.toString())
 const isProtected = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest(protectedTarget))
 
 // StPageFlip 2.0.7 was rejected after its destroy() leaked a RAF loop and resize
 // listener (see PROGRESS). This bounded HTML fallback owns only native Web
 // Animations and local listeners. All turning/pairing code stays at this boundary.
-export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSelect }: Props) {
+export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSelect, paused }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const leafRef = useRef<HTMLDivElement>(null)
@@ -45,7 +47,7 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
 
   const request = useCallback((action: NavigationAction) => {
     // Requests during a turn are dropped, never queued. Only finish confirms state.
-    if (busy.current) return
+    if (paused || busy.current) return
     const to = navigate(position, action.type === 'section' ? action : { ...action, mode })
     if (to === position) return
     const fromIndex = getBookView(position, mode).index
@@ -57,8 +59,8 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
     busy.current = true
     onBusyChange(true)
     setTurn({ from: position, to, mode, direction: toIndex > fromIndex ? 1 : -1, restoreFocus: Boolean(frameRef.current?.contains(document.activeElement)) })
-  }, [position, mode, onConfirm, onBusyChange])
-  useImperativeHandle(ref, () => ({ request }), [request])
+  }, [position, mode, onConfirm, onBusyChange, paused])
+  useImperativeHandle(ref, () => ({ request, cancelPendingTurn: cancelTurn }), [request, cancelTurn])
 
   useLayoutEffect(() => {
     if (!turn || !leafRef.current) return
@@ -123,7 +125,7 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
     const gate = wheelGate.current
     let touch: TouchStart | null = null
     const wheel = (event: WheelEvent) => {
-      if (mode !== 'spread') return
+      if (paused || mode !== 'spread') return
       const now = performance.now()
       if (isProtected(event.target) || hasSelection()) { gate.block(now); return }
       const result = gate.consume(event, now, busy.current, frame.clientHeight)
@@ -132,7 +134,7 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
     }
     const start = (event: TouchEvent) => {
       touch = null
-      if (mode !== 'single' || busy.current || event.touches.length !== 1 || isProtected(event.target) || hasSelection()) return
+      if (paused || mode !== 'single' || busy.current || event.touches.length !== 1 || isProtected(event.target) || hasSelection()) return
       const point = event.touches[0]
       touch = { id: point.identifier, x: point.clientX, y: point.clientY, time: performance.now() }
     }
@@ -167,7 +169,7 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
       frame.removeEventListener('touchend', end)
       frame.removeEventListener('touchcancel', cancel)
     }
-  }, [mode, request])
+  }, [mode, request, paused])
 
   const current = getBookView(position, mode).pages
   const activeTurn = turn?.mode === mode ? turn : null

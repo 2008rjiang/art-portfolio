@@ -17,7 +17,7 @@ test('every layout references known, uniquely identified content', () => {
 })
 
 test('section jumps derive their destinations from the layout', () => {
-  assert.equal(navigate('street', { type: 'section', section: 'home' }), 'welcome')
+  assert.equal(navigate('sisters', { type: 'section', section: 'home' }), 'welcome')
   for (const section of ['paintings', 'sketches'] as const) {
     const position = navigate('welcome', { type: 'section', section })
     assert.equal(position, pages.find((page) => page.section === section)!.id)
@@ -29,10 +29,10 @@ test('section jumps derive their destinations from the layout', () => {
 test('desktop controls advance exactly one spread and stop at boundaries', () => {
   const step = (position: typeof pages[number]['id'], direction: -1 | 1) => navigate(position, { type: 'step', direction, mode: 'spread' })
   assert.equal(step('welcome', -1), 'welcome')
-  assert.equal(step('welcome', 1), 'lake')
-  assert.equal(step('lemons', 1), 'portrait')
-  assert.equal(step('street', 1), 'street')
-  assert.equal(step('portrait', -1), 'lake')
+  assert.equal(step('welcome', 1), 'oil-landscape-study')
+  assert.equal(step('masquerade', 1), 'abstract-acrylic-1')
+  assert.equal(step('sisters', 1), 'sisters')
+  assert.equal(step('silver', -1), 'oil-portrait-study')
 })
 
 test('phone controls visit every page in sequence without skipping grouped art', () => {
@@ -42,7 +42,7 @@ test('phone controls visit every page in sequence without skipping grouped art',
     assert.equal(getBookView(position, 'single').pages.length, 1)
     position = navigate(position, { type: 'step', direction: 1, mode: 'single' })
   }
-  assert.equal(position, 'street')
+  assert.equal(position, 'sisters')
 })
 
 test('responsive projection retains the exact page and artwork anchor', () => {
@@ -53,6 +53,6 @@ test('responsive projection retains the exact page and artwork anchor', () => {
     assert.equal(phone.pages[0].pageIds[0], page.id)
     for (const id of page.artworkIds) assert.ok(phone.pages[0].artworkIds.includes(id))
   }
-  assert.equal(navigate('lemons', { type: 'edge', edge: 'last', mode: 'spread' }), 'portrait')
-  assert.equal(navigate('lemons', { type: 'edge', edge: 'first', mode: 'single' }), 'welcome')
+  assert.equal(navigate('masquerade', { type: 'edge', edge: 'last', mode: 'spread' }), 'silver')
+  assert.equal(navigate('masquerade', { type: 'edge', edge: 'first', mode: 'single' }), 'welcome')
 })

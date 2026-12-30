@@ -1,6 +1,57 @@
 # Project progress
 
-## Current stage — milestone 2
+## Current stage — milestone 3
+
+Implemented the desktop All works index and shared artwork viewer, integrated all 11 imported JPEGs, and corrected image fitting. The existing visual direction, two artwork sections, confirmed reading anchor, and HTML sheet-turn engine are retained. The book now has **5 desktop spreads / 13 single pages** so every imported work is reachable. No dependency was added, the portable Node setup is unchanged, and no commit or push was made.
+
+### Imported artwork and content integrity
+
+- Located and visually inspected all **9 paintings and 2 sketches**, separately from the reference screenshots, textures, and SVG development art. The exact filenames, stable IDs and intrinsic pixel dimensions are recorded in `ARTWORK_IMPORTS.md`.
+- All 11 source JPEGs remain unchanged. SHA-256 file-integrity comparison against a pre-integration manifest found **0 changed originals** (11,886,576 bytes total). No image crops, recoloring, replacements, or reference screenshots were used as portfolio art.
+- Active `artworks` contains the real works. The six earlier SVG samples remain in a separately named, explicitly flagged `developmentArtworks` array, outside the active portfolio and collection.
+- Display labels use supplied filenames only and are marked provisional. Dates, physical dimensions, media, personal notes and process images were not supplied/confirmed and are omitted. No dates were inferred from file timestamps/EXIF. Visual alt descriptions are factual drafts for Rachel to review.
+- Stable active ordering is shared by the collection and section viewers. Explicit book plans include all imported works, with real-art previews on the opening spread. Section cards still navigate to Paintings/Sketches. Automatically generated margin notes from earlier sample spreads were removed rather than presented as Rachel's personal descriptions of the imported art.
+
+### Index, viewer, and context behavior
+
+- Top-navigation All works opens a cream-paper panel based on reference D, with a vertically scrollable thumbnail grid, unique artwork entries, All/Paintings/Sketches filters, a close/Back to book control, and a useful empty-result/reset state.
+- Year options derive only from numeric metadata. All actual years currently remain null, so the year select is intentionally absent. Undated handling and a year-dependent empty state are covered with isolated test fixtures, not invented production dates.
+- Real semantic artwork buttons in the book and index open the same reference-E-style viewer. It includes the complete fitted image, display label, available metadata, optional supplied notes/process fields, previous/next boundaries, zoom in/out and Fit image. New artwork starts fitted; zoom supports 1×–3× fitted size in 0.5 steps with native image scrolling.
+- Book-origin viewer order follows the selected section's stable data order. Index-origin order is a snapshot of the filtered results. Details close/Escape returns to the exact collection filters, scroll position and original selected entry; Back to book exits the whole overlay. Book-origin close/Escape restores the activating artwork control and confirmed book position.
+- One discriminated overlay state drives one native modal dialog. Collection DOM can remain hidden while details are active to preserve context; there are no competing or nested dialogs. Native modality, an inert background scene and explicit tab wrapping contain focus. Close restores the original control when still present, otherwise the book. Document scroll is locked only while the modal is open and released on close/unmount.
+- Book keyboard handling and engine wheel/touch requests pause while any overlay is open. Opening during a pending turn cancels that unfinished request and preserves the last confirmed page. A new request after closing works normally.
+- Artwork controls are explicitly exempt from the generic protected-button wheel/swipe exclusion, so horizontal scrolling over artwork still turns pages when overlays are closed. Other controls, links, contact, text selection and browser zoom keep their safeguards. Activation opens details without requesting a page turn.
+- Desktop hint now reads “scroll sideways or use the arrows”.
+
+### Image fitting and implementation locations
+
+- Replaced fixed image heights mixed with max-width constraints with bounded image mats and `object-fit: contain`. A separate automatic caption row reserves space for long labels. Book, preview and collection images show their complete original contents without stretching or cropping.
+- Viewer fitting uses both available dimensions and a uniform scale (`src/lib/imageFit.ts`), recalculated by ResizeObserver. Zoom scales both dimensions equally and reset restores fit and zero image scroll.
+- Artwork content remains in `src/data/artworks.ts`; page plans remain in `src/data/bookLayout.ts`. New overlay components live in `src/components/overlays/`, state/order logic in `src/lib/overlayState.ts` / `collection.ts`, and overlay styling in `src/styles/overlays.css`. BookEngine only adds cancel/pause integration and the narrow artwork-gesture exemption; the physical turn implementation is retained.
+- README, DESIGN_BRIEF, CONTENT_TEMPLATE and the import manifest describe the current workflow and missing data.
+
+### Milestone 3 validation
+
+- `npm run lint` — passed with no warnings.
+- `npm run typecheck` — passed as a standalone command.
+- `npm run build` — passed TypeScript project checks and the production Vite build.
+- `npm test` — **16 tests passed**, covering existing navigation/gestures plus imported IDs/assets, unique/stable filtering, date/undated/empty-result cases, section detail order, overlay return contexts/boundaries, and fitted image geometry.
+- `npm run test:browser` — **30 Chrome tests passed** in the final full run. New coverage includes collection uniqueness/filtering, book/index activation, previous/next boundaries, zoom/reset/scroll, context and focus restoration, Escape/Back to book, modal focus containment and inactive background, overlay opening during a paused turn, wheel navigation over artwork buttons, conditional year filtering and empty-result reset, real image dimensions/reachability, and modal unmount cleanup.
+- Portrait, square, landscape and panoramic fitting were checked with unit geometry cases and isolated browser SVG fixtures; no test fixture replaced an original file. All 11 real images were also checked against their natural dimensions and visited through the book and viewer. The year-filter browser fixture injects a year only in that test's browser context; production dates stay null.
+- Desktop panels and fitted controls were checked at **1440 × 900**, **1366 × 768**, and resizing to **1920 × 920**. Existing desktop sizing, short-window fallback, StrictMode/remount, physical-turn pairing, wheel-inertia, responsive anchor, reduced-motion and phone swipe regressions passed. No new phone/tablet overlay UX is claimed as verified.
+- Visually inspected browser-generated desktop index, detail and book screenshots. This was screenshot review, distinct from automated input checks and from a physical-device session. Ignored artifacts include `test-results/m3-detail-desktop.png`, `m3-index-restored.png`, `m3-index-1366.png`, and the existing book/turn screenshots.
+- An initial test used an unsuitable exact label locator for the year select; it was corrected to its accessible combobox role/name. The focused rerun and final full suite passed afterward.
+- Original-image SHA-256 comparison verified **all 11 files unchanged**. `git diff --check` passed; Git only reported its configured LF/CRLF conversion notices. No commit, staging, push or deployment was performed.
+
+### Remaining limitations and next step
+
+This milestone prioritizes desktop functionality. Existing phone/page-turn regression checks remain, but phone/tablet overlay refinement, real-device gestures, Safari/Firefox, screen-reader sessions and further visual polish remain unverified/deferred. The physical turn is still the documented planar hinge fallback, not a flexible curl. Original JPEGs are served unchanged (about 11.3 MiB total); responsive optimization is deferred, and zoom on smaller sources is limited by their original resolution.
+
+Rachel should confirm preferred titles, completion years, media/supports, physical dimensions with units, alt descriptions and desired ordering. Personal notes/process images should be added only when supplied. Real email/resume destinations and clipboard copying are still separate work. Review All works filtering, book/index detail activation, zoom/reset, close/Escape/Back to book, scroll/focus restoration, and horizontal wheel behavior over artwork.
+
+Suggested commit after review: `feat: add artwork index and viewer with imported works`.
+
+## Milestone 2 historical record
 
 Implemented viewport sizing, physical-looking HTML sheet turns, deliberate horizontal wheel gestures, and phone swipes while preserving the opening composition, existing six artwork samples, three desktop spreads, eight phone pages, and two section tabs. Changes remain available for review without a commit or push. The portable Node runtime and dependencies remain unchanged; the evaluated `page-flip` package was removed after rejection.
 

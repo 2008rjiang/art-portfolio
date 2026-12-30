@@ -6,13 +6,18 @@ export type PageKind = 'welcome' | 'collage' | 'artwork'
 // Atomic reading positions are shared between desktop spreads and phone pages.
 export const pages = [
   { id: 'welcome', section: 'home', kind: 'welcome', artworkIds: [] },
-  { id: 'collected', section: 'home', kind: 'collage', artworkIds: ['sample-botanical', 'sample-portrait', 'sample-lemons'] },
-  { id: 'lake', section: 'paintings', kind: 'artwork', artworkIds: ['sample-lake'] },
-  { id: 'lemons', section: 'paintings', kind: 'artwork', artworkIds: ['sample-lemons'] },
-  { id: 'botanical', section: 'paintings', kind: 'artwork', artworkIds: ['sample-botanical'] },
-  { id: 'portrait', section: 'sketches', kind: 'artwork', artworkIds: ['sample-portrait'] },
-  { id: 'hands', section: 'sketches', kind: 'artwork', artworkIds: ['sample-hands'] },
-  { id: 'street', section: 'sketches', kind: 'artwork', artworkIds: ['sample-street'] },
+  { id: 'collected', section: 'home', kind: 'collage', artworkIds: ['fleeting-eternity', 'silver', 'masquerade'] },
+  { id: 'oil-landscape-study', section: 'paintings', kind: 'artwork', artworkIds: ['oil-landscape-study'] },
+  { id: 'masquerade', section: 'paintings', kind: 'artwork', artworkIds: ['masquerade'] },
+  { id: 'fleeting-eternity', section: 'paintings', kind: 'artwork', artworkIds: ['fleeting-eternity'] },
+  { id: 'abstract-acrylic-1', section: 'paintings', kind: 'artwork', artworkIds: ['abstract-acrylic-1'] },
+  { id: 'abstract-acrylic-2', section: 'paintings', kind: 'artwork', artworkIds: ['abstract-acrylic-2'] },
+  { id: 'colorful-abstract', section: 'paintings', kind: 'artwork', artworkIds: ['colorful-abstract'] },
+  { id: 'oil-portrait-study', section: 'paintings', kind: 'artwork', artworkIds: ['oil-portrait-study'] },
+  { id: 'the-color-of-laughter', section: 'paintings', kind: 'artwork', artworkIds: ['the-color-of-laughter'] },
+  { id: 'self-portrait-in-gold', section: 'paintings', kind: 'artwork', artworkIds: ['self-portrait-in-gold'] },
+  { id: 'silver', section: 'sketches', kind: 'artwork', artworkIds: ['silver'] },
+  { id: 'sisters', section: 'sketches', kind: 'artwork', artworkIds: ['sisters'] },
 ] as const
 
 export type PageId = typeof pages[number]['id']
@@ -44,15 +49,29 @@ export const spreads: readonly Spread[] = [
   {
     id: 'paintings', section: 'paintings', label: 'Paintings',
     pages: [
-      { id: 'painting-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['lake', 'lemons'], artworkIds: ['sample-lake', 'sample-lemons'] },
-      { ...composePage('botanical', 'Colour & light'), headingStyle: 'context', note: 'noticing the little things.' },
+      { id: 'painting-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['oil-landscape-study', 'masquerade'], artworkIds: ['oil-landscape-study', 'masquerade'] },
+      { ...composePage('fleeting-eternity', 'Paintings'), headingStyle: 'context' },
+    ],
+  },
+  {
+    id: 'paintings-abstract', section: 'paintings', label: 'Paintings — abstract studies',
+    pages: [
+      { id: 'abstract-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['abstract-acrylic-1', 'abstract-acrylic-2'], artworkIds: ['abstract-acrylic-1', 'abstract-acrylic-2'] },
+      { ...composePage('colorful-abstract', 'Paintings'), headingStyle: 'context' },
+    ],
+  },
+  {
+    id: 'paintings-portraits', section: 'paintings', label: 'Paintings — portraits',
+    pages: [
+      { id: 'portrait-studies', section: 'paintings', kind: 'studies', heading: 'Paintings', pageIds: ['oil-portrait-study', 'the-color-of-laughter'], artworkIds: ['oil-portrait-study', 'the-color-of-laughter'] },
+      { ...composePage('self-portrait-in-gold', 'Paintings'), headingStyle: 'context' },
     ],
   },
   {
     id: 'sketches', section: 'sketches', label: 'Sketches & process',
     pages: [
-      { ...composePage('portrait', 'Sketches'), note: 'a page for looking closer.' },
-      { id: 'sketch-studies', section: 'sketches', kind: 'studies', heading: 'Studies & ideas', headingStyle: 'context', pageIds: ['hands', 'street'], artworkIds: ['sample-hands', 'sample-street'] },
+      composePage('silver', 'Sketches'),
+      { ...composePage('sisters', 'Sketches'), headingStyle: 'context' },
     ],
   },
 ]
@@ -61,5 +80,4 @@ export const phonePages: readonly BookPagePlan[] = pages.map((page) => ({
   ...page,
   pageIds: [page.id],
   heading: page.section === 'paintings' ? 'Paintings' : page.section === 'sketches' ? 'Sketches' : undefined,
-  note: page.id === 'botanical' ? 'noticing the little things.' : page.id === 'portrait' ? 'a page for looking closer.' : undefined,
 }))
