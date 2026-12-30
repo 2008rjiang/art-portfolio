@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Dispatch } from 'react'
 import { artworks } from '../../data/artworks'
-import { collectionResults, collectionYears, defaultFilters } from '../../lib/collection'
+import { collectionMedia, collectionResults, collectionYears, defaultFilters, updateCollectionFilters } from '../../lib/collection'
 import type { CollectionFilters } from '../../lib/collection'
 import type { CollectionContext, OverlayAction } from '../../lib/overlayState'
 
@@ -9,6 +9,7 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
   const scroller = useRef<HTMLDivElement>(null)
   const results = collectionResults(artworks, context.filters)
   const years = collectionYears(artworks)
+  const media = collectionMedia(artworks, context.filters.section)
 
   useLayoutEffect(() => {
     if (active && scroller.current) {
@@ -18,7 +19,7 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
     }
   }, [active, context])
 
-  const filter = (update: Partial<CollectionFilters>) => dispatch({ type: 'filter', filters: { ...context.filters, ...update } })
+  const filter = (update: Partial<CollectionFilters>) => dispatch({ type: 'filter', filters: updateCollectionFilters(artworks, context.filters, update) })
   return <section className="collection-panel overlay-paper" hidden={!active} aria-labelledby="collection-title">
     <header className="overlay-header">
       <div className="overlay-heading"><h2 id="collection-title">All works</h2><span className="handwritten">a collected index</span></div>
@@ -28,11 +29,22 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
       <div className="collection-filters" role="group" aria-label="Filter artworks by section">
         {(['all', 'paintings', 'sketches'] as const).map((section) => <button type="button" key={section} aria-pressed={context.filters.section === section} onClick={() => filter({ section })}>{section === 'all' ? 'All' : section === 'paintings' ? 'Paintings' : 'Sketches'}</button>)}
       </div>
-      {years.length > 0 && <label className="year-filter">Year <select value={context.filters.year} onChange={(event) => filter({ year: event.target.value === 'all' || event.target.value === 'undated' ? event.target.value : Number(event.target.value) })}>
+      <div className="collection-selects">
+      <label className="collection-select">Medium <select value={context.filters.medium} onChange={(event) => filter({ medium: event.target.value as CollectionFilters['medium'] })}>
+        <option value="all">All</option>
+        {media.map((medium) => <option key={medium} value={medium}>{medium}</option>)}
+      </select></label>
+      <label className="collection-select">Year <select value={context.filters.year} onChange={(event) => filter({ year: event.target.value === 'all' || event.target.value === 'undated' ? event.target.value : Number(event.target.value) })}>
         <option value="all">All years</option>
         {years.map((year) => <option key={year} value={year}>{year}</option>)}
         {artworks.some((item) => item.year === null) && <option value="undated">Undated</option>}
-      </select></label>}
+      </select></label>
+      <label className="collection-select">Order <select value={context.filters.order} onChange={(event) => filter({ order: event.target.value as CollectionFilters['order'] })}>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+      </select></label>
+      <button type="button" className="reset-filters" onClick={() => dispatch({ type: 'filter', filters: { ...defaultFilters } })}>Reset filters</button>
+      </div>
     </div>
     <div className="collection-scroll" ref={scroller} tabIndex={0} aria-label="Artwork collection">
       {results.length ? <ul className="collection-grid">

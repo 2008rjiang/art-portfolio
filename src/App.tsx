@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { BookSection, PageId } from './data/bookLayout'
+import { spreads } from './data/bookLayout'
 import { getBookView } from './lib/bookState'
 import type { NavigationAction } from './lib/bookState'
 import { useReadingMode } from './hooks/useReadingMode'
 import { BookEngine } from './components/book/BookEngine'
 import type { BookEngineHandle } from './components/book/BookEngine'
 import { BookTabs } from './components/book/BookTabs'
+import { BookProgress } from './components/book/BookProgress'
 import { DeskScene } from './components/DeskScene'
 import { site } from './data/site'
 import { artworks } from './data/artworks'
@@ -73,7 +75,9 @@ export default function App() {
       </div>
       <nav className="reading-controls" aria-label="Book navigation">
         <button className="arrow-button" aria-label="Previous page" aria-controls="book-pages" disabled={busy || view.index === 0} onClick={() => dispatch({ type: 'step', direction: -1, mode })}><span aria-hidden="true">⟵</span></button>
-        <span className="page-counter">{String(view.index + 1).padStart(2, '0')} <span>/</span> {String(view.count).padStart(2, '0')}</span>
+        {mode === 'spread'
+          ? <BookProgress spreads={spreads} currentIndex={view.index} locked={busy} onSelect={(spreadId) => dispatch({ type: 'spread', spreadId })} />
+          : <span className="page-counter">{String(view.index + 1).padStart(2, '0')} <span>/</span> {String(view.count).padStart(2, '0')}</span>}
         <span className="reading-hint">{mode === 'single' ? 'a little more, one page at a time' : 'scroll sideways or use the arrows'}<span aria-hidden="true"> ⟶</span></span>
         <button className="arrow-button" aria-label="Next page" aria-controls="book-pages" disabled={busy || view.index === view.count - 1} onClick={() => dispatch({ type: 'step', direction: 1, mode })}><span aria-hidden="true">⟶</span></button>
       </nav>

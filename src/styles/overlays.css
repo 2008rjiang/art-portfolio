@@ -16,13 +16,15 @@
 .overlay-heading h2 { font-family: var(--serif); font-size: clamp(44px, 5vw, 72px); line-height: 1.05; letter-spacing: -2px; }
 .overlay-heading .handwritten { font-size: 19px; }
 .collection-panel { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.collection-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #8d886b; padding-bottom: 14px; margin-bottom: 19px; }
+.collection-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 20px; border-bottom: 1px solid #8d886b; padding-bottom: 14px; margin-bottom: 19px; }
 .collection-filters { display: flex; gap: 9px; }
 .collection-filters button { background: none; border: 0; padding: 8px 16px; font-size: 16px; position: relative; }
 .collection-filters button[aria-pressed="true"] { background: #68704d; color: #fff5df; }
 .collection-filters button[aria-pressed="true"]::after { content: ''; position: absolute; bottom: -4px; left: 10%; width: 80%; height: 3px; background: var(--rust); transform: rotate(-2deg); }
-.year-filter { font-size: 12px; display: flex; gap: 9px; align-items: center; }
-.year-filter select { font: inherit; background: #f7ecd5; border: 1px solid #8d886b; color: var(--ink); padding: 8px; }
+.collection-selects { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.collection-select { font-size: 12px; display: flex; gap: 8px; align-items: center; }
+.collection-select select { font: inherit; background: #f7ecd5; border: 1px solid #8d886b; color: var(--ink); padding: 8px; }
+.reset-filters { font: inherit; font-size: 12px; background: transparent; border: 0; padding: 8px 0; text-decoration: underline; text-underline-offset: 4px; }
 .collection-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #7d8060 #e4d8bb; padding: 4px 16px 14px 4px; }
 .collection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 25px; list-style: none; padding: 0; margin: 0; }
 .collection-grid > li { min-width: 0; }

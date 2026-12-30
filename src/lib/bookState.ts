@@ -5,6 +5,7 @@ export type ReadingMode = 'spread' | 'single'
 export type NavigationAction =
   | { type: 'step'; direction: -1 | 1; mode: ReadingMode }
   | { type: 'section'; section: BookSection }
+  | { type: 'spread'; spreadId: string }
   | { type: 'edge'; edge: 'first' | 'last'; mode: ReadingMode }
 
 export function getBookView(position: PageId, mode: ReadingMode) {
@@ -17,6 +18,11 @@ export function getBookView(position: PageId, mode: ReadingMode) {
 }
 
 export function navigate(position: PageId, action: NavigationAction): PageId {
+  if (action.type === 'spread') {
+    const spread = spreads.find((item) => item.id === action.spreadId)
+    if (!spread || spread.pages.some((page) => page.pageIds.includes(position))) return position
+    return spread.pages[0].pageIds[0]
+  }
   if (action.type === 'section') {
     return pages.find((page) => page.section === action.section)?.id ?? position
   }

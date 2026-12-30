@@ -48,7 +48,7 @@ export function BookEngine({ ref, position, mode, onConfirm, onBusyChange, onSel
   const request = useCallback((action: NavigationAction) => {
     // Requests during a turn are dropped, never queued. Only finish confirms state.
     if (paused || busy.current) return
-    const to = navigate(position, action.type === 'section' ? action : { ...action, mode })
+    const to = navigate(position, action.type === 'step' || action.type === 'edge' ? { ...action, mode } : action)
     if (to === position) return
     const fromIndex = getBookView(position, mode).index
     const toIndex = getBookView(to, mode).index

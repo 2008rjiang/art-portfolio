@@ -26,6 +26,17 @@ test('section jumps derive their destinations from the layout', () => {
   }
 })
 
+test('progress jumps derive spread destinations from the actual plan and preserve same-spread anchors', () => {
+  for (const spread of spreads) {
+    const target = navigate('welcome', { type: 'spread', spreadId: spread.id })
+    assert.equal(target, spread.pages[0].pageIds[0])
+    assert.equal(getBookView(target, 'spread').count, spreads.length)
+  }
+  assert.equal(navigate('masquerade', { type: 'spread', spreadId: 'paintings' }), 'masquerade')
+  assert.equal(navigate('sisters', { type: 'spread', spreadId: 'does-not-exist' }), 'sisters')
+  assert.equal(navigate('sisters', { type: 'spread', spreadId: 'opening' }), 'welcome')
+})
+
 test('desktop controls advance exactly one spread and stop at boundaries', () => {
   const step = (position: typeof pages[number]['id'], direction: -1 | 1) => navigate(position, { type: 'step', direction, mode: 'spread' })
   assert.equal(step('welcome', -1), 'welcome')
