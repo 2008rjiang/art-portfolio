@@ -5,6 +5,7 @@ import { sectionLabels } from '../../data/sections'
 import { collectionMedia, collectionResults, collectionYears, defaultFilters, updateCollectionFilters } from '../../lib/collection'
 import type { CollectionFilters } from '../../lib/collection'
 import type { CollectionContext, OverlayAction } from '../../lib/overlayState'
+import { DisplayImage } from '../DisplayImage'
 
 export function CollectionPanel({ context, active, dispatch }: { context: CollectionContext; active: boolean; dispatch: Dispatch<OverlayAction> }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -72,7 +73,7 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
       {results.length ? <ul className="collection-grid" ref={grid}>
         {results.map((artwork) => <li key={artwork.id}>
           <button type="button" className="collection-entry" data-index-artwork={artwork.id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={() => dispatch({ type: 'open-index-artwork', artworkId: artwork.id, order: results.map((item) => item.id), scrollTop: scroller.current?.scrollTop ?? 0 })}>
-            <span className="collection-image"><img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} loading="lazy" /></span>
+            <span className="collection-image"><DisplayImage src={artwork.image} title={artwork.title} alt={artwork.alt} width={artwork.width} height={artwork.height} loading="lazy" /></span>
             <span className="collection-caption"><strong>{artwork.title}</strong>{artwork.year !== null && <span className="collection-year">{artwork.year}</span>}</span>
             {artwork.isSample && <small>Development sample</small>}
           </button>

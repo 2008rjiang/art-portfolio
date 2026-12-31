@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { spreads } from '../../src/data/bookLayout'
+import { pages, spreads } from '../../src/data/bookLayout'
+
+const firstDrawing = pages.find((page) => page.section === 'sketches')!.id
 
 const book = (page: Page) => page.locator('#book-pages')
 const position = (page: Page) => page.locator('.book-shell')
@@ -59,7 +61,7 @@ test('short windows retain readable proportions and allow ordinary vertical scro
   await page.getByRole('button', { name: 'Next page' }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('button', { name: 'Next page' })).toBeInViewport()
   await page.getByRole('button', { name: 'Next page' }).click()
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
 })
 
 test('forward/back faces are paired correctly and cover, hinge and tabs remain anchored', async ({ page }) => {
@@ -72,7 +74,7 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await expect(page.locator('.page-counter')).toHaveText(`Spread 1 of ${spreads.length}`)
   await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'collected')
-  await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'self-portrait-in-gold')
+  await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'fleeting-eternity')
   expect(await page.locator('.turn-leaf').evaluate((element) => getComputedStyle(element).transform)).toContain('matrix3d')
   expect(await book(page).boundingBox()).toEqual(before)
   expect(await page.locator('.book-tabs').boundingBox()).toEqual(tabs)
@@ -81,11 +83,11 @@ test('forward/back faces are paired correctly and cover, hinge and tabs remain a
   await freeze(page, 510)
   await page.screenshot({ path: 'test-results/m2-back-face.png' })
   await finish(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await expect(page.locator('.page-counter')).toHaveText(`Spread 2 of ${spreads.length}`)
   await page.getByRole('button', { name: 'Previous page' }).click()
   await freeze(page)
-  await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'self-portrait-in-gold')
+  await expect(page.locator('.turn-front .book-page')).toHaveAttribute('data-page-id', 'fleeting-eternity')
   await expect(page.locator('.turn-back .book-page')).toHaveAttribute('data-page-id', 'collected')
   await finish(page)
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
@@ -102,10 +104,10 @@ test('busy navigation drops repeated keyboard and section requests without a que
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await finish(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
   await page.getByRole('button', { name: 'Drawings', exact: true }).click()
-  await expect(position(page)).toHaveAttribute('data-position', 'silver')
+  await expect(position(page)).toHaveAttribute('data-position', firstDrawing)
 })
 
 test('a horizontal wheel burst plus inertia produces one turn; a new burst can turn back', async ({ page }) => {
@@ -119,7 +121,7 @@ test('a horizontal wheel burst plus inertia produces one turn; a new burst can t
       await new Promise((resolve) => setTimeout(resolve, 40))
     }
   })
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await settled(page)
   // A deliberate quiet gap defines a new gesture, independent of animation time.
   await page.waitForTimeout(300)
@@ -138,7 +140,7 @@ test('vertical wheels, zoom, artwork taps, contact and text selection keep their
   await page.locator('.artwork img').first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await page.locator('.artwork-title').first().evaluate((element) => {
     const range = document.createRange()
     range.selectNodeContents(element)
@@ -146,7 +148,7 @@ test('vertical wheels, zoom, artwork taps, contact and text selection keep their
     window.getSelection()?.addRange(range)
   })
   expect(await wheel(page, 120)).toBeTruthy()
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
 })
 
 test('resizing mid-turn cancels the pending request and retains the confirmed anchor', async ({ page }) => {
@@ -175,9 +177,9 @@ test('reduced motion is immediate, including a preference change during a turn',
   await freeze(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await settled(page)
-  await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await page.getByRole('button', { name: 'Drawings', exact: true }).click()
-  await expect(position(page)).toHaveAttribute('data-position', 'silver')
+  await expect(position(page)).toHaveAttribute('data-position', firstDrawing)
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
@@ -186,6 +188,12 @@ test('reduced motion is immediate, including a preference change during a turn',
 test.describe('single-owner phone touches', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   async function swipe(page: Page, x1: number, y1: number, x2: number, y2: number) {
+    // CDP sends touches immediately, unlike locator actions: wait for React's
+    // first commit / completed turn before starting a deliberate gesture.
+    await settled(page)
+    // Complete the initial paper-texture paint before timing a short swipe.
+    // A cold compositor frame can otherwise look like a >700ms held touch.
+    await page.screenshot({ animations: 'allow' })
     const session = await page.context().newCDPSession(page)
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] })
     for (let index = 1; index <= 6; index++) {
@@ -198,7 +206,7 @@ test.describe('single-owner phone touches', () => {
     await page.goto('/')
     await swipe(page, 290, 280, 80, 285)
     await expect(position(page)).toHaveAttribute('data-position', 'collected')
-    await expect(page.locator('.page-counter')).toHaveText('02 / 13')
+    await expect(page.locator('.page-counter')).toHaveText(`02 / ${pages.length}`)
     await swipe(page, 80, 280, 290, 285)
     await expect(position(page)).toHaveAttribute('data-position', 'welcome')
     await page.getByRole('button', { name: 'Paintings', exact: true }).tap()
@@ -206,10 +214,10 @@ test.describe('single-owner phone touches', () => {
     await page.locator('.artwork img').tap()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(position(page)).toHaveAttribute('data-position', 'self-portrait-in-gold')
-    await swipe(page, 285, 340, 90, 342)
     await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
-    await expect(page.locator('.page-counter')).toHaveText('04 / 13')
+    await swipe(page, 285, 340, 90, 342)
+    await expect(position(page)).toHaveAttribute('data-position', 'colorful-abstract')
+    await expect(page.locator('.page-counter')).toHaveText(`04 / ${pages.length}`)
   })
   test('vertical touches and a swipe starting on contact do not turn', async ({ page }) => {
     await page.goto('/')

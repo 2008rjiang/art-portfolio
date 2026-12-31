@@ -1,0 +1,167 @@
+import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { artworks } from '../../src/data/artworks'
+import { spreads } from '../../src/data/bookLayout'
+
+const assets = JSON.parse(readFileSync('src/generated/art-assets.json', 'utf8')).assets as Record<string, { display: string; width: number; height: number }>
+const featured = artworks.find((artwork) => artwork.id === 'fleeting-eternity')!
+const failedDisplay = assets[decodeURI(featured.image)].display
+const fixture = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#618576"/></svg>'
+
+test('every public artwork surface uses a decodable display asset with no direct HEIC requests', async ({ page }) => {
+  const heicRequests: string[] = []
+  page.on('request', (request) => { if (/\.hei[cf](?:[?#]|$)/i.test(request.url())) heicRequests.push(request.url()) })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const bookImages = page.locator('.book-surface .asset-image')
+  await expect(bookImages).toHaveCount(3)
+  for (const image of await bookImages.all()) await expect(image).toHaveAttribute('data-image-state', 'loaded')
+  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await expect(page.locator('[data-index-artwork]')).toHaveCount(artworks.length)
+  for (const artwork of artworks) {
+    const card = page.locator(`[data-index-artwork="${artwork.id}"]`)
+    await card.scrollIntoViewIfNeeded()
+    await expect(card.locator('.asset-image')).toHaveAttribute('data-image-state', 'loaded')
+    const expected = assets[decodeURI(artwork.image)] ?? { display: artwork.image, width: artwork.width, height: artwork.height }
+    expect(await card.locator('img').evaluate((element) => [(element as HTMLImageElement).naturalWidth, (element as HTMLImageElement).naturalHeight])).toEqual([expected.width, expected.height])
+  }
+  await page.locator('[data-index-artwork="balance"]').click()
+  await expect(page.locator('.viewer-image-area .asset-image')).toHaveAttribute('data-image-state', 'loaded')
+  await expect(page.locator('.viewer-image')).toHaveAttribute('src', artworks.find((artwork) => artwork.id === 'balance')!.image)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Paintings', exact: true }).click()
+  await page.locator('.book-surface [data-artwork-id="fleeting-eternity"]').click()
+  await expect(page.locator('.viewer-image')).toHaveAttribute('src', failedDisplay)
+  await expect(page.locator('.viewer-image-area .asset-image')).toHaveAttribute('data-image-state', 'loaded')
+  expect(heicRequests).toEqual([])
+})
+
+test('a failed artwork stays identifiable across surfaces and viewer navigation recovers without moving the notebook', async ({ page }) => {
+  const diagnostics: string[] = []
+  page.on('console', (message) => { if (message.type() === 'warning') diagnostics.push(message.text()) })
+  await page.route(`**${failedDisplay}`, (route) => route.fulfill({ status: 404, body: '' }))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const preview = page.locator('.book-surface [data-artwork-id="fleeting-eternity"]')
+  await expect(preview.locator('.asset-image')).toHaveAttribute('data-image-state', 'error')
+  await expect(preview.getByRole('img', { name: `${featured.title}: image unavailable`, exact: true })).toBeVisible()
+  await expect(preview.locator('img')).toHaveCSS('visibility', 'hidden')
+  await expect(preview).toContainText('Image unavailable')
+  await page.getByRole('button', { name: 'Paintings', exact: true }).click()
+  await expect(page.locator('.artwork-title').first()).toHaveText(featured.title)
+  const anchor = await page.locator('.book-shell').getAttribute('data-position')
+  const progress = await page.locator('.page-counter').textContent()
+  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  const origin = page.locator('[data-index-artwork="fleeting-eternity"]')
+  await expect(origin.locator('.asset-image')).toHaveAttribute('data-image-state', 'error')
+  await origin.click()
+  const image = page.locator('.viewer-image-area .asset-image')
+  await expect(image).toHaveAttribute('data-image-state', 'error')
+  await expect(image).toHaveAccessibleName(`${featured.title}: image unavailable`)
+  for (const name of ['Zoom in', 'Zoom out', 'Fit image']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
+  await expect(page.locator('.zoom-viewport')).toHaveAttribute('tabindex', '-1')
+  await expect(page.locator('.zoom-viewport')).toHaveCSS('overflow', 'hidden')
+  await expect(page.getByRole('button', { name: 'Back to All Works', exact: false })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Close artwork and return to All works', exact: true })).toBeEnabled()
+  await page.screenshot({ path: 'test-results/image-unavailable-viewer.png' })
+  await page.getByRole('button', { name: 'Next artwork', exact: true }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loaded')
+  await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
+  await expect(page.locator('.zoom-viewport')).toHaveAttribute('data-zoom', '1.5')
+  await page.getByRole('button', { name: 'Previous artwork', exact: true }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'error')
+  await expect(page.locator('.zoom-viewport')).toHaveAttribute('data-zoom', '1')
+  await page.getByRole('button', { name: 'Next artwork', exact: true }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loaded')
+  await expect(page.locator('.zoom-viewport')).toHaveAttribute('data-zoom', '1')
+  await page.getByRole('button', { name: 'Back to All Works', exact: false }).click()
+  await expect(origin).toBeFocused()
+  await page.keyboard.press('Escape')
+  expect(await page.locator('.book-shell').getAttribute('data-position')).toBe(anchor)
+  expect(await page.locator('.page-counter').textContent()).toBe(progress)
+  expect(diagnostics.some((message) => message.includes('[art-image]') && message.includes('Fleeting'))).toBeTruthy()
+})
+
+test('loading reserves geometry, failure is distinct, source changes reset, and stalled requests terminate', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/image-fixture/**', async (route) => {
+    if (route.request().url().includes('slow')) return new Promise(() => {})
+    if (route.request().url().includes('failure')) return route.fulfill({ status: 404, body: '' })
+    return route.fulfill({ contentType: 'image/svg+xml', body: fixture })
+  })
+  await page.goto('/tests/browser/images.html')
+  const image = page.locator('.asset-image')
+  await expect(image).toHaveAttribute('data-image-state', 'loading')
+  await expect(image).toContainText('Loading image…')
+  const reserved = await image.boundingBox()
+  await page.getByRole('button', { name: 'Failed source' }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'error')
+  expect(await image.boundingBox()).toEqual(reserved)
+  await expect(image.locator('img')).toHaveCSS('visibility', 'hidden')
+  await page.getByRole('button', { name: 'Valid source' }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loaded')
+  expect(await image.boundingBox()).toEqual(reserved)
+  await expect(image.locator('img')).toHaveAccessibleName('A long accessible description of the fixture artwork.')
+  await page.getByRole('button', { name: 'Slow source' }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loading')
+  await page.clock.fastForward(30_001)
+  await expect(image).toHaveAttribute('data-image-state', 'error')
+  await page.getByRole('button', { name: 'Toggle image' }).click()
+  await page.clock.fastForward(60_000)
+  await expect(image).toHaveCount(0)
+  await page.getByRole('button', { name: 'Toggle image' }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loading')
+  await page.getByRole('button', { name: 'Valid source' }).click()
+  await expect(image).toHaveAttribute('data-image-state', 'loaded')
+})
+
+test('offscreen lazy images do not expire before entering view', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/image-fixture/**', () => new Promise(() => {}))
+  await page.goto('/tests/browser/images.html?lazy')
+  const image = page.locator('.asset-image')
+  await expect(image).toHaveAttribute('data-image-state', 'loading')
+  await page.clock.fastForward(60_000)
+  await expect(image).toHaveAttribute('data-image-state', 'loading')
+  await image.scrollIntoViewIfNeeded()
+  await expect(image).toBeInViewport()
+  // Let the intersection callback arm the visible request's deadline.
+  await page.clock.runFor(100)
+  await page.clock.fastForward(30_001)
+  await expect(image).toHaveAttribute('data-image-state', 'error')
+})
+
+for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768]]) {
+  test(`all progress targets fit, focus clearly, and navigate boundaries at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const strip = page.getByRole('group', { name: 'Notebook spreads' })
+    const buttons = strip.getByRole('button')
+    await expect(buttons).toHaveCount(spreads.length)
+    const area = (await strip.boundingBox())!
+    expect(await strip.evaluate((element) => [element.scrollWidth, element.scrollHeight])).toEqual([area.width, area.height])
+    for (let index = 0; index < spreads.length; index++) {
+      const button = buttons.nth(index), box = (await button.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(24)
+      expect(box.height).toBeGreaterThanOrEqual(32)
+      expect(box.x - 2).toBeGreaterThanOrEqual(area.x)
+      expect(box.x + box.width + 2).toBeLessThanOrEqual(area.x + area.width)
+      expect(box.y - 2).toBeGreaterThanOrEqual(area.y)
+      expect(box.y + box.height + 2).toBeLessThanOrEqual(area.y + area.height)
+      await button.focus()
+      await page.keyboard.press('Enter')
+      await expect(button).toHaveAttribute('aria-current', 'step')
+      await expect(button).toBeFocused()
+      await expect(button).toHaveCSS('outline-style', 'solid')
+      await expect(page.locator('.page-counter')).toHaveText(`Spread ${index + 1} of ${spreads.length}`)
+    }
+    await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+    await buttons.first().click()
+    await expect(page.getByRole('button', { name: 'Previous page', exact: true })).toBeDisabled()
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height)
+    await page.screenshot({ path: `test-results/progress-fitted-${width}.png` })
+  })
+}

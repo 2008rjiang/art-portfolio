@@ -2,8 +2,11 @@ import { expect, test } from '@playwright/test'
 import type { Artwork } from '../../src/data/artworks'
 import { artworks } from '../../src/data/artworks'
 import { featuredArtworkIds, spreads } from '../../src/data/bookLayout'
+import { chronologicalArtworks } from '../../src/lib/artworkOrder'
+import { collectionResults, defaultFilters } from '../../src/lib/collection'
 
-const paintings = ['self-portrait-in-gold', 'fleeting-eternity', 'colorful-abstract', 'the-color-of-laughter', 'oil-landscape-study', 'oil-portrait-study', 'masquerade', 'abstract-acrylic-1', 'abstract-acrylic-2']
+const paintings = chronologicalArtworks(artworks.filter((artwork) => artwork.section === 'paintings')).map((artwork) => artwork.id)
+const drawings = chronologicalArtworks(artworks.filter((artwork) => artwork.section === 'sketches')).map((artwork) => artwork.id)
 
 test('notebook chronology continues across spreads in visible reading order with readable typography', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -23,21 +26,21 @@ test('notebook chronology continues across spreads in visible reading order with
       visited.push(...ids)
       if (ids.length === 2) {
         const first = (await images.nth(0).boundingBox())!, second = (await images.nth(1).boundingBox())!
-        expect(first.y).toBeLessThan(second.y)
         if (Math.abs(first.x - second.x) > 40) expect(first.x).toBeLessThan(second.x)
+        else expect(first.y).toBeLessThan(second.y)
       }
       for (const title of await paper.locator('.artwork-title').all()) expect(await title.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
       for (const metadata of await paper.locator('.artwork-meta').all()) expect(await metadata.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14)
     }
     await page.screenshot({ path: `test-results/chronological-spread-${index}.png` })
   }
-  expect(visited).toEqual([...paintings, 'silver', 'sisters'])
+  expect(visited).toEqual([...paintings, ...drawings])
   expect(new Set(visited).size).toBe(artworks.length)
   await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Drawings', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('button', { name: 'Sketches', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Paintings', exact: true }).click()
-  const origin = page.locator('.book-surface [data-artwork-id="self-portrait-in-gold"]')
+  const origin = page.locator(`.book-surface [data-artwork-id="${paintings[0]}"]`)
   await origin.click()
   for (let index = 0; index < paintings.length; index++) {
     await expect(page.getByRole('dialog').getByRole('heading', { name: artworks.find((artwork) => artwork.id === paintings[index])!.title, exact: true })).toBeVisible()
@@ -46,7 +49,7 @@ test('notebook chronology continues across spreads in visible reading order with
   await expect(page.getByRole('button', { name: 'Next artwork', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(origin).toBeFocused()
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', paintings[0])
 })
 
 test('gallery featured default and mixed-media filtering remain independent of book chronology', async ({ page }) => {
@@ -75,19 +78,20 @@ test('gallery featured default and mixed-media filtering remain independent of b
   await expect(dialog.getByRole('combobox', { name: 'Order', exact: true })).toHaveValue('featured')
   await dialog.getByRole('button', { name: 'Paintings', exact: true }).click()
   await dialog.getByRole('combobox', { name: 'Order', exact: true }).selectOption('oldest')
-  const origin = page.locator('[data-index-artwork="self-portrait-in-gold"]')
+  const ordered = collectionResults(artworks, { ...defaultFilters, section: 'paintings', order: 'oldest' })
+  const origin = page.locator(`[data-index-artwork="${ordered.at(-1)!.id}"]`)
   await origin.scrollIntoViewIfNeeded()
   const scroll = await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)
   await origin.click()
   await page.getByRole('button', { name: 'Previous artwork', exact: true }).click()
-  await expect(dialog.getByRole('heading', { name: 'The color of laughter', exact: true })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: ordered.at(-2)!.title, exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Back to All Works', exact: false }).click()
   await expect(origin).toBeFocused()
   expect(await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)).toBeCloseTo(scroll, 0)
   await expect(dialog.getByRole('combobox', { name: 'Order', exact: true })).toHaveValue('oldest')
   await expect(dialog.getByRole('button', { name: 'Paintings', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'self-portrait-in-gold')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', paintings[0])
   await expect(page.locator('.page-counter')).toHaveText(`Spread 2 of ${spreads.length}`)
 })
 
@@ -120,6 +124,8 @@ test('viewer allocates compact metadata space and accommodates long existing mat
   expect(await page.locator('.viewer-description').evaluate((element) => element.scrollHeight > element.clientHeight)).toBeTruthy()
   await page.locator('.viewer-description').evaluate((element) => { element.scrollTop = element.scrollHeight })
   await expect(page.locator('.process-image')).toBeInViewport()
+  await expect(page.locator('.process-image .asset-image')).toHaveAttribute('data-image-state', 'loaded')
+  expect(await page.locator('.process-image img').getAttribute('src')).toBe(await page.locator('.viewer-image').getAttribute('src'))
   await expect(page.getByRole('button', { name: 'Next artwork', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-index-artwork="fleeting-eternity"]')).toBeFocused()

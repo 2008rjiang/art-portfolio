@@ -87,7 +87,7 @@ test('gallery defaults feature the exact homepage sequence, then stable remainin
 })
 
 test('book detail order is confined to the selected artwork section', () => {
-  assert.deepEqual(sectionOrder(artworks, 'sisters').slice(0, 2), ['silver', 'sisters'])
+  assert.deepEqual(sectionOrder(artworks, 'sisters'), pages.filter((page) => page.section === 'sketches').map((page) => page.id))
   assert.equal(sectionOrder(artworks, 'sisters').length, artworks.filter((item) => item.section === 'sketches').length)
   assert.equal(sectionOrder(artworks, 'masquerade').length, artworks.filter((item) => item.section === 'paintings').length)
   assert.deepEqual(sectionOrder(fixture, 'a'), ['b', 'a', 'f', 'e'])

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Isolated image request fixture</title><link rel="stylesheet" href="/src/styles.css"></head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import { createElement as h, StrictMode, useState } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { DisplayImage } from '/src/components/DisplayImage.tsx'
+    function Fixture() {
+      const [source, setSource] = useState('/image-fixture/slow.jpg')
+      const [mounted, setMounted] = useState(true)
+      return h('main', { style: { width: 240, margin: 30 } },
+        h('button', { onClick: () => setSource('/image-fixture/valid.jpg') }, 'Valid source'),
+        h('button', { onClick: () => setSource('/image-fixture/failure.jpg') }, 'Failed source'),
+        h('button', { onClick: () => setSource('/image-fixture/slow.jpg') }, 'Slow source'),
+        h('button', { onClick: () => setMounted(value => !value) }, 'Toggle image'),
+        mounted && h('div', { className: 'collection-image', style: { marginTop: location.search ? 2000 : 0 } }, h(DisplayImage, { src: source, title: 'Fixture artwork', alt: 'A long accessible description of the fixture artwork.', width: 240, height: 160, loading: location.search ? 'lazy' : 'eager' })))
+    }
+    createRoot(document.getElementById('root')).render(h(StrictMode, null, h(Fixture)))
+  </script>
+</body>
+</html>

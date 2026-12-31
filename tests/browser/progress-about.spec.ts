@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Artwork } from '../../src/data/artworks'
 import { artworks } from '../../src/data/artworks'
 import { spreads } from '../../src/data/bookLayout'
-import { collectionResults, defaultFilters } from '../../src/lib/collection'
+import { collectionMedia, collectionResults, defaultFilters } from '../../src/lib/collection'
 import { site } from '../../src/data/site'
 
 test('progress counts the reading plan, jumps through the engine, and locks until confirmation', async ({ page }) => {
@@ -19,7 +19,7 @@ test('progress counts the reading plan, jumps through the engine, and locks unti
   await page.locator('.turn-leaf').evaluate((leaf) => leaf.getAnimations().forEach((animation) => animation.finish()))
   await expect(page.locator('.page-counter')).toHaveText(`Spread 3 of ${spreads.length}`)
   await expect(segments.nth(2)).toHaveAttribute('aria-current', 'step')
-  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'colorful-abstract')
+  await expect(page.locator('.book-shell')).toHaveAttribute('data-position', spreads[2].pages[0].pageIds[0])
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await segments.last().focus()
   await page.keyboard.press('Space')
@@ -31,16 +31,19 @@ test('progress counts the reading plan, jumps through the engine, and locks unti
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
 })
 
-test('a long progress strip scrolls locally and retains keyboard focus without overflowing the document', async ({ page }) => {
+test('future progress segments wrap with usable targets and unclipped keyboard focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/tests/browser/progress.html')
   const strip = page.getByRole('group', { name: 'Notebook spreads' })
-  expect(await strip.evaluate((element) => element.scrollWidth > element.clientWidth)).toBeTruthy()
+  expect(await strip.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBeTruthy()
   const segments = strip.getByRole('button')
   await segments.first().focus()
   for (let index = 1; index < 60; index++) await page.keyboard.press('Tab')
   await expect(segments.last()).toBeFocused()
   const box = (await segments.last().boundingBox())!, area = (await strip.boundingBox())!
+  expect(box.width).toBeGreaterThanOrEqual(24)
+  expect(box.height).toBeGreaterThanOrEqual(32)
+  expect(box.y + box.height + 2).toBeLessThanOrEqual(area.y + area.height)
   expect(box.x).toBeGreaterThanOrEqual(area.x - 1)
   expect(box.x + box.width).toBeLessThanOrEqual(area.x + area.width + 1)
   expect(await segments.last().evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid')
@@ -64,7 +67,7 @@ test('medium/year/order controls affect only collection details and preserve boo
   await expect(order).toHaveValue('featured')
   expect(await ids()).toContain('colorful-abstract') // Mixed media remains under All.
   await dialog.getByRole('button', { name: 'Paintings', exact: true }).click()
-  expect(await medium.locator('option').allTextContents()).toEqual(['All', 'Acrylic', 'Mixed Media', 'Oil'])
+  expect(await medium.locator('option').allTextContents()).toEqual(['All', ...collectionMedia(artworks, 'paintings').map((medium) => medium.label)])
   await medium.selectOption('oil')
   await year.selectOption('2023')
   await order.selectOption('oldest')
@@ -80,9 +83,9 @@ test('medium/year/order controls affect only collection details and preserve boo
   await expect(order).toHaveValue('oldest')
   await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(medium).toHaveValue('all')
-  expect(await medium.locator('option').allTextContents()).toEqual(['All', 'Charcoal'])
+  expect(await medium.locator('option').allTextContents()).toEqual(['All', ...collectionMedia(artworks, 'sketches').map((medium) => medium.label)])
   await expect(year).toHaveValue('2023')
-  expect(await ids()).toEqual(['silver'])
+  expect(await ids()).toEqual(collectionResults(artworks, { section: 'sketches', medium: 'all', year: 2023, order: 'oldest' }).map((artwork) => artwork.id))
   await dialog.getByRole('button', { name: 'Reset filters', exact: true }).click()
   expect(await ids()).toEqual(collectionResults(artworks, defaultFilters).map((artwork) => artwork.id))
   await order.selectOption('oldest')
@@ -100,6 +103,7 @@ test('undated works remain last in either collection direction and have a workin
   await page.evaluate(async () => {
     const url = performance.getEntriesByType('resource').find((entry) => entry.name.includes('/src/data/artworks.ts'))!.name
     const data = await import(url) as { artworks: Artwork[] }
+    data.artworks.forEach((artwork) => { if (artwork.year === null) artwork.year = 2022 })
     data.artworks[0].year = null
   })
   await page.getByRole('button', { name: 'All works', exact: true }).click()

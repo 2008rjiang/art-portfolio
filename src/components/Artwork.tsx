@@ -2,9 +2,12 @@ import { useContext, useLayoutEffect, useRef } from 'react'
 import { getArtwork } from '../data/artworks'
 import { ArtworkActions } from './ArtworkActions'
 import { fitImage } from '../lib/imageFit'
+import { displayAsset } from '../lib/displayAsset'
+import { DisplayImage } from './DisplayImage'
 
 export function Artwork({ id, className = '', preview = false }: { id: string; className?: string; preview?: boolean }) {
   const artwork = getArtwork(id)
+  const { width, height } = displayAsset(artwork.image, artwork.width, artwork.height)
   const open = useContext(ArtworkActions)
   const figure = useRef<HTMLElement>(null)
   const mat = useRef<HTMLDivElement>(null)
@@ -16,7 +19,7 @@ export function Artwork({ id, className = '', preview = false }: { id: string; c
       // Measure the untransformed caption-free slot, so turning faces retain
       // their proportions too. The modest mount follows the fitted image.
       const border = 8
-      const fit = fitImage(artwork.width, artwork.height, figure.current.clientWidth - border, figure.current.clientHeight - (caption.current?.offsetHeight ?? 0) - border)
+      const fit = fitImage(width, height, figure.current.clientWidth - border, figure.current.clientHeight - (caption.current?.offsetHeight ?? 0) - border)
       button.current.style.width = `${fit.width + border}px`
       button.current.style.height = `${fit.height + border}px`
       mat.current.style.height = `${fit.height + border}px`
@@ -26,14 +29,14 @@ export function Artwork({ id, className = '', preview = false }: { id: string; c
     if (caption.current) observer.observe(caption.current)
     resize()
     return () => observer.disconnect()
-  }, [artwork.width, artwork.height])
+  }, [width, height])
   return (
     <figure ref={figure} className={`artwork ${preview ? 'artwork-preview' : ''} ${className}`}>
       <div className="artwork-mat" ref={mat}>
         <button ref={button} type="button" className="artwork-open" data-book-artwork data-artwork-id={id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={(event) => {
           if (!window.getSelection()?.toString()) open?.(id, event.currentTarget)
         }}>
-          <img src={artwork.image} alt={artwork.alt} width={artwork.width} height={artwork.height} draggable={false} />
+          <DisplayImage src={artwork.image} title={artwork.title} alt={artwork.alt} width={artwork.width} height={artwork.height} fill />
         </button>
       </div>
       {!preview && <figcaption ref={caption}>
