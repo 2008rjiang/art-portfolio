@@ -28,10 +28,10 @@ test('section jumps derive their destinations from the layout', () => {
 
 test('chronological pagination keeps every artwork once, before and across spread boundaries', () => {
   const interior = spreads.filter((spread) => spread.section !== 'home').flatMap((spread) => spread.pages)
-  assert.equal(spreads.length, 5)
-  assert.deepEqual(interior.flatMap((page) => page.artworkIds), ['self-portrait-in-gold', 'fleeting-eternity', 'colorful-abstract', 'the-color-of-laughter', 'oil-landscape-study', 'oil-portrait-study', 'masquerade', 'abstract-acrylic-1', 'abstract-acrylic-2', 'silver', 'sisters'])
-  assert.deepEqual(interior.filter((page) => page.section === 'paintings').map((page) => page.artworkIds.length), [1, 1, 2, 2, 2, 1])
-  assert.deepEqual(interior.filter((page) => page.section === 'sketches').map((page) => page.artworkIds.length), [1, 1])
+  const expected = (['paintings', 'sketches'] as const).flatMap((section) => artworks.filter((item) => item.section === section).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year).map((item) => item.id))
+  assert.deepEqual(interior.flatMap((page) => page.artworkIds), expected)
+  assert.equal(new Set(interior.flatMap((page) => page.artworkIds)).size, artworks.length)
+  for (const spread of spreads) assert.equal(spread.pages.length, 2)
   for (const page of phonePages.filter((page) => page.section !== 'home')) assert.equal(page.artworkIds.length, 1)
 })
 
@@ -62,11 +62,11 @@ test('progress jumps derive spread destinations from the actual plan and preserv
 test('desktop controls advance exactly one spread and stop at boundaries', () => {
   const step = (position: typeof pages[number]['id'], direction: -1 | 1) => navigate(position, { type: 'step', direction, mode: 'spread' })
   assert.equal(step('welcome', -1), 'welcome')
-  assert.equal(step('welcome', 1), 'self-portrait-in-gold')
-  assert.equal(step('fleeting-eternity', 1), 'colorful-abstract')
-  assert.equal(step('masquerade', 1), 'silver')
-  assert.equal(step('sisters', 1), 'sisters')
-  assert.equal(step('silver', -1), 'masquerade')
+  for (let index = 0; index < spreads.length - 1; index++) assert.equal(step(spreads[index].pages[0].pageIds[0], 1), spreads[index + 1].pages[0].pageIds[0])
+  const last = pages.at(-1)!.id
+  assert.equal(step(last, 1), last)
+  const drawings = spreads.findIndex((spread) => spread.section === 'sketches')
+  assert.equal(step(spreads[drawings].pages[0].pageIds[0], -1), spreads[drawings - 1].pages[0].pageIds[0])
 })
 
 test('phone controls visit every page in sequence without skipping grouped art', () => {
@@ -76,7 +76,7 @@ test('phone controls visit every page in sequence without skipping grouped art',
     assert.equal(getBookView(position, 'single').pages.length, 1)
     position = navigate(position, { type: 'step', direction: 1, mode: 'single' })
   }
-  assert.equal(position, 'sisters')
+  assert.equal(position, pages.at(-1)!.id)
 })
 
 test('responsive projection retains the exact page and artwork anchor', () => {
@@ -87,6 +87,6 @@ test('responsive projection retains the exact page and artwork anchor', () => {
     assert.equal(phone.pages[0].pageIds[0], page.id)
     for (const id of page.artworkIds) assert.ok(phone.pages[0].artworkIds.includes(id))
   }
-  assert.equal(navigate('masquerade', { type: 'edge', edge: 'last', mode: 'spread' }), 'silver')
+  assert.equal(navigate('masquerade', { type: 'edge', edge: 'last', mode: 'spread' }), spreads.at(-1)!.pages[0].pageIds[0])
   assert.equal(navigate('masquerade', { type: 'edge', edge: 'first', mode: 'single' }), 'welcome')
 })

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import path from 'node:path'
 import { test } from 'node:test'
 import { artworks, developmentArtworks } from '../src/data/artworks.ts'
 import { pages, featuredArtworkIds } from '../src/data/bookLayout.ts'
@@ -7,10 +8,16 @@ import { collectionMedia, collectionResults, collectionYears, defaultFilters, no
 import type { Artwork } from '../src/data/artworks.ts'
 
 test('every imported original has a unique record, local image and book destination', () => {
-  assert.equal(artworks.length, 11)
-  assert.equal(new Set(artworks.map((item) => item.id)).size, 11)
+  const files = (['paintings', 'sketches'] as const).flatMap((section) => readdirSync(`public/art/${section}`).filter((filename) => /\.(heic|heif|jpe?g|png|webp|avif|svg)$/i.test(filename)).map((filename) => `public/art/${section}/${filename}`))
+  assert.equal(artworks.length, files.length)
+  assert.equal(new Set(artworks.map((item) => item.id)).size, artworks.length)
+  assert.deepEqual(artworks.map((item) => item.sourceFile).sort(), files.sort())
   for (const artwork of artworks) {
     assert.ok(artwork.sourceFile && existsSync(artwork.sourceFile))
+    // existsSync is case-insensitive on Windows; compare actual directory
+    // names too so paths remain correct on case-sensitive hosting.
+    assert.ok(readdirSync(path.dirname(artwork.sourceFile!)).includes(path.basename(artwork.sourceFile!)))
+    assert.equal(`public${decodeURIComponent(artwork.image)}`, artwork.sourceFile)
     assert.ok(existsSync(`public${decodeURIComponent(artwork.image)}`))
     assert.ok(pages.some((page) => (page.artworkIds as readonly string[]).includes(artwork.id)))
     assert.equal(artwork.isSample, false)
@@ -76,12 +83,13 @@ test('gallery defaults feature the exact homepage sequence, then stable remainin
   assert.equal(defaultFilters.order, 'featured')
   assert.deepEqual(result, [...featuredArtworkIds, ...artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id)).map((item) => item.id)])
   assert.equal(new Set(result).size, artworks.length)
-  assert.deepEqual(collectionResults(source, { ...defaultFilters, section: 'sketches' }).map((item) => item.id), ['silver', 'sisters'])
+  assert.deepEqual(collectionResults(source, { ...defaultFilters, section: 'sketches' }).map((item) => item.id), result.filter((id) => artworks.find((item) => item.id === id)?.section === 'sketches'))
 })
 
 test('book detail order is confined to the selected artwork section', () => {
-  assert.deepEqual(sectionOrder(artworks, 'sisters'), ['silver', 'sisters'])
-  assert.equal(sectionOrder(artworks, 'masquerade').length, 9)
+  assert.deepEqual(sectionOrder(artworks, 'sisters').slice(0, 2), ['silver', 'sisters'])
+  assert.equal(sectionOrder(artworks, 'sisters').length, artworks.filter((item) => item.section === 'sketches').length)
+  assert.equal(sectionOrder(artworks, 'masquerade').length, artworks.filter((item) => item.section === 'paintings').length)
   assert.deepEqual(sectionOrder(fixture, 'a'), ['b', 'a', 'f', 'e'])
   assert.deepEqual(sectionOrder(artworks, 'does-not-exist'), [])
 })

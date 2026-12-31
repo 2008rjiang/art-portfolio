@@ -1,6 +1,27 @@
 # Project progress
 
-## Current stage — chronological notebook, featured gallery, and focused viewer
+## Current stage — artwork filename/catalog synchronization
+
+Updated `src/data/artworks.ts` to match the user's replaced public art files: **24 active originals (13 paintings / 11 drawings)**, with exact filename/extension capitalization and spacing. No image originals, application design, dependencies, commits or pushes were changed.
+
+- Matched **10 existing active records** by section and case-insensitive filename stem across the JPG→HEIC replacements. The shortened `Oil Portrait Study.HEIC` filename was visually checked against the existing older-woman portrait before retaining that ID/data. Existing IDs, titles, media, years, notes, size, sample/provisional status and optional fields were preserved; only image/source paths and actual pixel dimensions were updated.
+- Added **14 new records** (5 paintings / 9 drawings) using exact filename-based titles and neutral alt labels. Unknown medium, physical size and year remain null; no date or medium was inferred from a filename or timestamp. New pixel dimensions came from Windows image metadata, not estimates. Artwork/ArtworkImage/AwardPhoto types remain unchanged.
+- Kept the user's gold self-portrait record commented out, with its metadata intact, because that file is no longer present. Removed broken references to the deleted development SVGs while retaining the compatible empty `developmentArtworks` export.
+- Source order of the existing records remains intact. The derived reading plan now contains **10 desktop spreads / 26 phone pages** automatically; no book/navigation implementation change was needed.
+- Updated data/state unit assertions to use actual file inventory and generated reading-plan boundaries instead of the old 11-work catalog. Filename tests compare actual directory entries case-sensitively, since Windows `existsSync` alone would miss casing mistakes on Linux hosting.
+
+Validation:
+
+- A before/after comparison confirmed all descriptive metadata on the 10 matched records is unchanged, all 24 active paths match exact filenames, new pixel dimensions match file metadata, the disabled gold record remains intact, and SHA-256 hashes of all **24 current original files are unchanged**.
+- `npm run lint`, standalone `npm run typecheck`, `npm run build`, and **all 23 unit tests** passed. `git diff --check` passed.
+- A Chrome smoke check traversed all 10 progress destinations, found all 24 gallery entries, exercised medium filtering/reset, and opened/decoded `Balance.JPG` in the viewer at its actual **2455×3928** dimensions. No JavaScript page errors occurred.
+- **Image-format limitation:** the installed Chrome decoded `Balance.JPG` but failed to decode **all 23 HEIC originals**. Their paths are valid; changing catalog references does not add HEIC decoding support. Originals were left as supplied and no public renditions/fallback placeholders were generated. Full image-layout/browser regression checks were not run: HEIC loading is blocked in this browser, and catalog-specific browser fixtures still describe the previous collection. No visual pass for the HEIC artworks is claimed.
+
+The filename/data synchronization is complete. Browser-compatible renditions, if needed, are separate work. Review the updated records in `src/data/artworks.ts`; new descriptive metadata can remain unknown. Changes are uncommitted and unpushed.
+
+Suggested commit after review: `chore: sync artwork catalog with updated public files`.
+
+## Previous stage — chronological notebook, featured gallery, and focused viewer
 
 Implemented the latest scoped refinement using current artwork records. The homepage composition, pocket/profile/contact/résumé content, artwork files and missing material were left alone. No dependencies, source-image optimization, metadata invention, commit, push or deployment was added.
 

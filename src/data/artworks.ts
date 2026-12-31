@@ -43,7 +43,8 @@ export type Artwork = {
 // Leave note as '' if you do not want a note. For a note containing an
 // apostrophe, use double quotes, for example: note: "My sister's portrait."
 // Set titleIsProvisional to false once you have confirmed the display title.
-// Keep IDs, filenames, and image pixel dimensions unchanged for existing images.
+// Keep IDs stable. Match filename capitalization exactly. Pixel width/height
+// must describe the current image file; physical artwork size is separate.
 //
 // OPTIONAL AWARD PHOTO
 // Leave awardPhoto as null when there is no photo to include.
@@ -63,7 +64,8 @@ export type Artwork = {
 // This field stores the photo data; the artwork page must render awardPhoto
 // for the image and caption to appear on the website.
 
-// Imported originals, unchanged. Labels are left blank until confirmed.
+// Exact case-sensitive original filenames. Existing titles/metadata are retained.
+// New titles/alt labels use filenames only; unknown descriptive metadata stays null.
 const imported = (
   id: string,
   section: Section,
@@ -88,13 +90,14 @@ const imported = (
   titleIsProvisional: true,
 })
 
-// This array sets the archive / within-section reading order.
-// Move whole entries to change that order; entering a year does not sort them.
+// Source order breaks equal-year/undated ties and orders the gallery remainder.
+// The notebook derives newest-first order from confirmed years before pagination.
+// HEIC originals are referenced as supplied; browser-compatible copies are separate work.
 export const artworks: Artwork[] = [
   {
     ...imported(
-      'oil-landscape-study', 'paintings', 'oil study of landscape.jpg',
-      'Oil study of landscape', 393, 525,
+      'oil-landscape-study', 'paintings', 'Oil Study of Landscape.HEIC',
+      'Oil study of landscape', 2289, 3054,
       'Painting of stone cottages beside a reflective pond, with autumn foliage and dark trees.',
     ),
     medium: 'Oil',
@@ -106,8 +109,8 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'masquerade', 'paintings', 'masquerade.jpg',
-      'Masquerade', 637, 525,
+      'masquerade', 'paintings', 'Masquerade.HEIC',
+      'Masquerade', 3347, 2757,
       'Still-life painting of decorative masks, a bottle, a folded fan and dice against patterned yellow and red fabric.',
     ),
     medium: 'Oil',
@@ -119,7 +122,7 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'fleeting-eternity', 'paintings', 'fleeting eternity.jpg',
+      'fleeting-eternity', 'paintings', 'Fleeting Eternity.heic',
       'Fleeting eternity', 3424, 4268,
       'Painting of hands surrounding smoke, a skull, a pocket watch, roses and a small bird against a deep blue background.',
     ),
@@ -132,8 +135,8 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'abstract-acrylic-1', 'paintings', 'abstract acrylic painting.jpg',
-      'Abstract acrylic painting', 711, 525,
+      'abstract-acrylic-1', 'paintings', 'Abstract Acrylic Painting.HEIC',
+      'Abstract acrylic painting', 3761, 2779,
       'Abstract painting of brightly colored arcs, circles, triangles and interlocking shapes on a pale background.',
     ),
     medium: 'Acrylic',
@@ -145,8 +148,8 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'abstract-acrylic-2', 'paintings', 'abstract acrylic painting (2).jpg',
-      'Abstract acrylic painting (2)', 979, 1239,
+      'abstract-acrylic-2', 'paintings', 'Abstract Acrylic Painting (2).HEIC',
+      'Abstract acrylic painting (2)', 2460, 3126,
       'Painting of geometric bars, circles and blocks casting long shadows across an orange ground.',
     ),
     medium: 'Acrylic',
@@ -158,7 +161,7 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'colorful-abstract', 'paintings', 'colorful abstract.jpg',
+      'colorful-abstract', 'paintings', 'Colorful Abstract.HEIC',
       'Colorful abstract', 2614, 3346,
       'Textured abstract painting with curved bands, ridges and circular forms in red, blue, purple, yellow and white.',
     ),
@@ -171,8 +174,8 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'oil-portrait-study', 'paintings', 'oil portrait study of old woman.jpg',
-      'Oil portrait study of old woman', 387, 525,
+      'oil-portrait-study', 'paintings', 'Oil Portrait Study.HEIC',
+      'Oil portrait study of old woman', 2747, 3719,
       'Portrait painting of an older woman holding a pipe, wearing a headdress, large earrings and layered necklaces.',
     ),
     medium: 'Oil',
@@ -184,7 +187,7 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'the-color-of-laughter', 'paintings', 'the color of laughter.jpg',
+      'the-color-of-laughter', 'paintings', 'The Color of Laughter.HEIC',
       'The color of laughter', 2444, 3304,
       'Portrait painting of a smiling child holding green sunglasses, with colorful marks across the face and an upraised hand.',
     ),
@@ -195,23 +198,88 @@ export const artworks: Artwork[] = [
     titleIsProvisional: true,
     awardPhoto: null,
   },
+  // {
+  //   ...imported(
+  //     'self-portrait-in-gold', 'paintings', 'self portrait in gold.jpg',
+  //     'Self portrait in gold', 1867, 3727,
+  //     'Long vertical portrait painting of a figure with dark hair, surrounded by gold circles, geometric patterns and colored shapes.',
+  //   ),
+  //   medium: 'Oil',
+  //   size: null,
+  //   year: 2025,
+  //   note: '',
+  //   titleIsProvisional: true,
+  //   awardPhoto: null,
+  // },
   {
     ...imported(
-      'self-portrait-in-gold', 'paintings', 'self portrait in gold.jpg',
-      'Self portrait in gold', 1867, 3727,
-      'Long vertical portrait painting of a figure with dark hair, surrounded by gold circles, geometric patterns and colored shapes.',
+      'oil-metal-study', 'paintings', 'Oil Metal Study.HEIC',
+      'Oil Metal Study', 3661, 2928,
+      'Oil Metal Study',
     ),
-    medium: 'Oil',
+    medium: null,
     size: null,
-    year: 2025,
+    year: null,
     note: '',
     titleIsProvisional: true,
     awardPhoto: null,
   },
   {
     ...imported(
-      'silver', 'sketches', 'silver.jpg',
-      'Silver', 325, 525,
+      'oil-study', 'paintings', 'Oil Study.HEIC',
+      'Oil Study', 2705, 3447,
+      'Oil Study',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'oil-study-2', 'paintings', 'Oil Study(2).HEIC',
+      'Oil Study(2)', 3581, 2803,
+      'Oil Study(2)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'oil-study-3', 'paintings', 'Oil Study(3).HEIC',
+      'Oil Study(3)', 3578, 2832,
+      'Oil Study(3)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'oil-study-4', 'paintings', 'Oil Study(4).HEIC',
+      'Oil Study(4)', 2885, 3632,
+      'Oil Study(4)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'silver', 'sketches', 'Silver.HEIC',
+      'Silver', 1980, 3189,
       'Monochrome drawing of a figure holding an ornate headdress, with elaborate earrings and layered decorative necklaces.',
     ),
     medium: 'Charcoal',
@@ -223,8 +291,8 @@ export const artworks: Artwork[] = [
   },
   {
     ...imported(
-      'sisters', 'sketches', 'sisters.jpg',
-      'Sisters', 856, 1239,
+      'sisters', 'sketches', 'Sisters.HEIC',
+      'Sisters', 2589, 3746,
       'Monochrome drawing of two figures balancing above a teacup, surrounded by playing cards, a teapot and a pocket watch.',
     ),
     medium: 'Charcoal',
@@ -234,32 +302,128 @@ export const artworks: Artwork[] = [
     titleIsProvisional: true,
     awardPhoto: null,
   },
+  {
+    ...imported(
+      'balance', 'sketches', 'Balance.JPG',
+      'Balance', 2455, 3928,
+      'Balance',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'bust-sketch', 'sketches', 'Bust Sketch.HEIC',
+      'Bust Sketch', 2572, 3667,
+      'Bust Sketch',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'bust-sketch-2', 'sketches', 'Bust Sketch(2).HEIC',
+      'Bust Sketch(2)', 2538, 3684,
+      'Bust Sketch(2)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'bust-sketch-3', 'sketches', 'Bust Sketch(3).HEIC',
+      'Bust Sketch(3)', 2736, 3838,
+      'Bust Sketch(3)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'bust-sketch-5', 'sketches', 'Bust Sketch (5).HEIC',
+      'Bust Sketch (5)', 2575, 3390,
+      'Bust Sketch (5)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'car-sketch', 'sketches', 'Car Sketch.HEIC',
+      'Car Sketch', 2511, 3194,
+      'Car Sketch',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'sketch-portrait-study', 'sketches', 'Sketch Portrait Study.HEIC',
+      'Sketch Portrait Study', 2303, 3513,
+      'Sketch Portrait Study',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'sketch-study', 'sketches', 'Sketch Study.HEIC',
+      'Sketch Study', 3513, 2784,
+      'Sketch Study',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
+  {
+    ...imported(
+      'sketch-study-2', 'sketches', 'Sketch Study(2).HEIC',
+      'Sketch Study(2)', 2460, 3715,
+      'Sketch Study(2)',
+    ),
+    medium: null,
+    size: null,
+    year: null,
+    note: '',
+    titleIsProvisional: true,
+    awardPhoto: null,
+  },
 ]
 
-// Retained development content, deliberately excluded from the active portfolio.
-export const developmentArtworks: Artwork[] = [
-  {
-    id: 'sample-portrait', section: 'sketches', title: 'Portrait study',
-    medium: 'Line drawing placeholder', size: null, year: null,
-    image: '/art/sketches/sample-portrait.svg', width: 500, height: 650,
-    alt: 'Sample graphite-style contour drawing of a person in profile, with swept-back hair and an upturned face.',
-    isSample: true,
-  },
-  {
-    id: 'sample-hands', section: 'sketches', title: 'A study of hands',
-    medium: 'Line drawing placeholder', size: null, year: null,
-    image: '/art/sketches/sample-hands.svg', width: 500, height: 500,
-    alt: 'Sample contour drawing of an open hand, with fine pencil-like construction lines.',
-    isSample: true,
-  },
-  {
-    id: 'sample-street', section: 'sketches', title: 'On a walk',
-    medium: 'Line drawing placeholder', size: null, year: null,
-    image: '/art/sketches/sample-street.svg', width: 500, height: 650,
-    alt: 'Sample line drawing of a narrow street with old houses, a small tree, and receding stone steps.',
-    isSample: true,
-  },
-]
+// The earlier development SVGs were removed from public/art. Keep the export
+// compatible, without retaining broken image paths or adding samples to the book.
+export const developmentArtworks: Artwork[] = []
 
 export function getArtwork(id: string): Artwork {
   const artwork = artworks.find((item) => item.id === id)
