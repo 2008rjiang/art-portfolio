@@ -1,4 +1,5 @@
 import type { BookPagePlan, BookSection } from '../../data/bookLayout'
+import type { CSSProperties } from 'react'
 import { site } from '../../data/site'
 import { Artwork } from '../Artwork'
 import { AboutCard } from '../AboutCard'
@@ -40,7 +41,7 @@ function ArtworkPage({ plan }: { plan: BookPagePlan }) {
       <h2 className={plan.headingStyle === 'context' ? 'sr-only' : undefined}>{plan.heading}</h2>
       <span className="page-years">{plan.yearLabel}</span>
     </header>
-    <div className="composed-artworks">
+    <div className="composed-artworks" style={plan.columnWeights ? { '--art-columns': plan.columnWeights.map((weight) => `${weight}fr`).join(' ') } as CSSProperties : undefined}>
       {plan.artworkIds.map((id) => <Artwork key={id} id={id} className="taped" />)}
     </div>
     {plan.note && <p className="handwritten margin-note">{plan.note}</p>}

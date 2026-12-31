@@ -48,6 +48,33 @@ test('sorting before pagination retains tied and undated source order without ch
   assert.deepEqual(fixture, before)
 })
 
+test('desktop comparisons follow consecutive works and leave phone pages individually composed', () => {
+  const interior = spreads.flatMap((spread) => spread.pages).filter((page) => page.section !== 'home')
+  const oilPair = interior.find((page) => page.artworkIds.includes('oil-study-2'))!
+  assert.deepEqual(oilPair.artworkIds, ['oil-study-2', 'oil-study-3'])
+  assert.equal(oilPair.composition, 'stack')
+  assert.equal(oilPair.yearLabel, '2021')
+  const olderDrawings = spreads.at(-1)!.pages
+  assert.deepEqual(olderDrawings.flatMap((page) => page.artworkIds), ['sketch-study-2', 'bust-sketch', 'bust-sketch-2', 'car-sketch'])
+  assert.ok(olderDrawings.every((page) => page.kind === 'studies' && page.artworkIds.length === 2))
+  assert.equal(spreads.length, 9)
+  assert.equal(phonePages.length, 26)
+  assert.ok(phonePages.every((page) => !page.composition && !page.columnWeights))
+  // If a supplied year changes, overrides must respect the new reading order.
+  const changed = artworks.map((artwork) => artwork.id === 'oil-study-3' ? { ...artwork, year: 2030 } : artwork)
+  const plan = buildReadingPlan(changed)
+  assert.ok(!plan.spreads.some((spread) => spread.pages.some((page) => page.artworkIds.includes('oil-study-2') && page.artworkIds.includes('oil-study-3'))))
+})
+
+test('odd future sections retain comparison groups instead of turning the final study into a hero', () => {
+  const sample = artworks.filter((artwork) => ['fleeting-eternity', 'colorful-abstract', 'oil-study-2', 'oil-study-3'].includes(artwork.id))
+  const plan = buildReadingPlan(sample)
+  const paintingPages = plan.spreads.filter((spread) => spread.section === 'paintings').flatMap((spread) => spread.pages)
+  assert.deepEqual(paintingPages.at(-2)!.artworkIds, ['oil-study-2', 'oil-study-3'])
+  assert.equal(paintingPages.at(-1)!.kind, 'verso')
+  assert.deepEqual(paintingPages.flatMap((page) => page.artworkIds), ['fleeting-eternity', 'colorful-abstract', 'oil-study-2', 'oil-study-3'])
+})
+
 test('progress jumps derive spread destinations from the actual plan and preserve same-spread anchors', () => {
   for (const spread of spreads) {
     const target = navigate('welcome', { type: 'spread', spreadId: spread.id })

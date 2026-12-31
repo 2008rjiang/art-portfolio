@@ -40,7 +40,7 @@ export function collectionResults(items: readonly Artwork[], filters: Collection
   if (filters.order !== 'featured') return chronologicalArtworks(results, filters.order)
   const featured = featuredArtworkIds.flatMap((id) => results.find((item) => item.id === id) ?? [])
   const selected = new Set(featured.map((item) => item.id))
-  return [...featured, ...results.filter((item) => !selected.has(item.id))]
+  return [...featured, ...chronologicalArtworks(results.filter((item) => !selected.has(item.id)))]
 }
 
 export function collectionYears(items: readonly Artwork[]) {

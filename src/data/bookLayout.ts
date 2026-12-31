@@ -16,7 +16,8 @@ export type BookPagePlan = {
   artworkIds: readonly string[]
   heading?: string
   headingStyle?: 'primary' | 'context'
-  composition?: 'stack' | 'portraits'
+  composition?: 'stack' | 'portraits' | 'portrait-landscape'
+  columnWeights?: readonly [number, number]
   yearLabel?: string
   note?: string
 }
@@ -32,34 +33,49 @@ function yearLabel(items: readonly Artwork[]) {
   return [dated, items.some((item) => item.year === null) ? 'Undated' : undefined].filter(Boolean).join(' · ')
 }
 
-function composeArtPage(items: readonly Artwork[], section: Section): BookPagePlan {
+type DesktopGroup = { ids: readonly string[]; composition?: BookPagePlan['composition'] }
+
+// These are presentation choices, never artwork metadata or sorting rules.
+// Apply a group only when its complete sequence is still consecutive after
+// sorting. A later date edit cannot silently pull a work out of reading order.
+const desktopGroups: readonly DesktopGroup[] = [
+  { ids: ['the-color-of-laughter'] },
+  { ids: ['oil-landscape-study', 'oil-portrait-study'], composition: 'portraits' },
+  { ids: ['masquerade', 'abstract-acrylic-1'], composition: 'stack' },
+  { ids: ['abstract-acrylic-2', 'oil-metal-study'], composition: 'portrait-landscape' },
+  { ids: ['oil-study-4', 'oil-study'], composition: 'portraits' },
+  { ids: ['oil-study-2', 'oil-study-3'], composition: 'stack' },
+  { ids: ['bust-sketch-3', 'sketch-study'], composition: 'portrait-landscape' },
+  { ids: ['sketch-study-2', 'bust-sketch'], composition: 'portraits' },
+  { ids: ['bust-sketch-2', 'car-sketch'], composition: 'portraits' },
+]
+
+function composeArtPage(items: readonly Artwork[], section: Section, override?: DesktopGroup): BookPagePlan {
   const single = items.length === 1
+  const composition = single ? undefined : override?.composition ?? (items.every((item) => item.width > item.height) ? 'stack' : 'portraits')
   return {
     id: single ? items[0].id : `${section}:${items[0].id}`,
     section, kind: single ? 'artwork' : 'studies',
     pageIds: items.map((item) => item.id), artworkIds: items.map((item) => item.id),
     heading: sectionLabels[section], yearLabel: yearLabel(items),
-    composition: single ? undefined : items.every((item) => item.width > item.height) ? 'stack' : 'portraits',
+    composition,
+    // Matching portrait heights use each image's proportions, rather than
+    // forcing dissimilar photos into equal-width columns.
+    columnWeights: composition === 'portraits' ? [items[0].width / items[0].height, items[1].width / items[1].height] : undefined,
   }
 }
 
 function paginate(items: readonly Artwork[], section: Section) {
-  const groups: Artwork[][] = []
+  const plans: BookPagePlan[] = []
   for (let index = 0; index < items.length;) {
-    // The newest two paintings and detailed drawings get room individually.
-    // Remaining chronological neighbors pair according to their proportions.
-    const count = section === 'sketches' || index < 2 || items[index].height / items[index].width > 1.7 ? 1 : 2
-    groups.push(items.slice(index, index + count))
+    const override = desktopGroups.find((group) => group.ids.every((id, offset) => items[index + offset]?.id === id))
+    const count = override?.ids.length ?? (section === 'sketches' || index < 2 || items[index].height / items[index].width > 1.7 ? 1 : 2)
+    plans.push(composeArtPage(items.slice(index, index + count), section, override))
     index += count
   }
-  // Complete the final spread without duplicating work or inventing content.
-  if (groups.length % 2 && groups.length > 1) {
-    const pair = groups.map((group) => group.length).lastIndexOf(2)
-    if (pair >= 0) groups.splice(pair, 1, [groups[pair][0]], [groups[pair][1]])
-    else groups.splice(-2, 2, [...groups.at(-2)!, ...groups.at(-1)!])
-  }
-  const plans = groups.map((group) => composeArtPage(group, section))
-  if (plans.length === 1) plans.push({ id: `${section}:verso`, section, kind: 'verso', pageIds: [], artworkIds: [] })
+  // Preserve intentional groups. Never split the last pair into two oversized
+  // features merely to fill a spread when a future catalog has an odd page.
+  if (plans.length % 2) plans.push({ id: `${section}:verso`, section, kind: 'verso', pageIds: [], artworkIds: [] })
   return plans
 }
 

@@ -60,7 +60,7 @@ test('gallery featured default and mixed-media filtering remain independent of b
   const dialog = page.getByRole('dialog')
   const entries = page.locator('[data-index-artwork]')
   const ids = () => entries.evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.indexArtwork))
-  const featured = [...featuredArtworkIds, ...artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id)).map((item) => item.id)]
+  const featured = [...featuredArtworkIds, ...chronologicalArtworks(artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id))).map((item) => item.id)]
   await expect(dialog.getByRole('combobox', { name: 'Order', exact: true })).toHaveValue('featured')
   expect(await ids()).toEqual(featured)
   await dialog.getByRole('combobox', { name: 'Medium', exact: true }).selectOption('mixed media')

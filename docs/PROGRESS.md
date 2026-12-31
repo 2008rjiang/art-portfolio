@@ -1,6 +1,45 @@
 # Project progress
 
-## Current stage — HEIC display copies, fitted progress, and shared image states
+## Current stage — proportion-aware interiors and chronological gallery remainder
+
+Refined desktop interior presentation and Featured first ordering. All 24 artwork records, IDs, metadata, original files, HEIC display assets, homepage composition, profile/pocket/contact content, phone layout rules, engine, and progress-strip implementation are preserved. No dependencies, image edits/optimization, commit, push, or deployment were added.
+
+### Desktop reading plan and compositions
+
+- `src/data/bookLayout.ts` now produces **9 desktop spreads / 26 unchanged individual phone pages**: opening, four Paintings spreads, and four Drawings spreads. It still sorts whole sections newest to oldest before grouping, retaining equal-year source order and putting undated records last.
+- Nine small explicit ID-group overrides apply only when their **complete sequence remains consecutive after sorting**. They do not change artwork metadata, rankings, descriptions, or chronology. Date changes can invalidate an override safely; the fallback retains the sorted sequence. Future odd page counts get an unprinted verso instead of splitting the final comparison pair into oversized individual features.
+- The first two painting pages retain their original layout and image sizes. The color of laughter gets its own page beside the two 2023 studies. Masquerade and Abstract acrylic painting stack as landscape images. The next abstract/metal pair uses unequal columns and aligned image/caption baselines. Oil Study(4) and Oil Study form a portrait comparison; the two consecutive landscape Oil Study(2)/(3) images stack on the final painting page. Date headers, section destinations, progress targets, boundaries, and notebook detail order derive from this plan.
+- Established large drawing pages remain unchanged. Six older exercises now form three two-work comparison pages; the final four share a spread, bringing the older busts together across the binding and keeping Car Sketch paired rather than promoting a leftover exercise to a final hero.
+- `BookPage.tsx` passes the plan's proportion-based column weights to existing CSS; `styles/book.css` scopes comparison spacing/caption/baseline changes to desktop interiors. The prior 94% start/end staggering is removed. Images retain `contain` fitting and their complete original proportions. Homepage composition functions and all phone media-query rules are unchanged.
+- At 1440×900, measured Oil Study(2)'s image area is approximately **65% larger** than the pre-change page; Masquerade is about 53% larger and the landscape abstract about 85% larger. The first two paintings and established large drawing images retain their sizes. Supporting exercises and the formerly full-page final oil study are deliberately smaller comparisons, rather than claiming every image grew.
+
+### Gallery ordering
+
+- `src/lib/collection.ts` preserves the existing explicit featured IDs/order at the start of matching results, then sorts the remaining works newest to oldest using the existing stable comparator. Equal-year source order, undated-last behavior, deduplication, actual-label medium filtering, section/year controls, reset, and independent Newest/Oldest options remain intact.
+- Existing collection context and viewer state mechanisms are reused: filtered/sorted result IDs determine detail previous/next, Back/Escape restores the same filters/order/scroll/focus, and notebook position/progress stay independent.
+
+### Conservative photographic review
+
+No photographic derivatives were created. The working conversion pipeline, manifest, display dimensions, color management, and all source/display image bytes remain unchanged. Review used the existing full-resolution converted images, not filename assumptions.
+
+- **Sketch Portrait Study:** the upper-left signature and lower-left date are at the photographed sheet edges; a little surrounding background appears below the sloping lower edge. The complete rectangular paper boundary is not visible. Cropping or rotating to fill a rectangle risks the writing or paper margin, so it remains unchanged.
+- **Bust Sketch / Bust Sketch(2):** the clipboard clips overlap the paper at the upper edge, and complete upper corners/margins are not verifiable. Removing the clips would require cutting paper or retouching, so both remain unchanged.
+- **Bust Sketch(3):** the sheet is already tightly photographed, with writing near the lower-right edge and incomplete paper boundaries. A reliable straightening angle and safe retained rectangle cannot be established; it remains unchanged.
+
+This preserves complete drawing marks, writing, intentional margins, and the photographs' actual paper colors/textures. No color neutralization, reconstruction, common-aspect crop, or speculative correction was applied. Review contact sheet: ignored `.tools/interior-photo-review.png`.
+
+### Validation and review
+
+- `npm run lint`, `npm run typecheck`, `npm run build`, and **all 30 unit/asset tests** passed. Preparation reused all 23 existing HEIC display copies, with no conversion-system changes.
+- New state/unit checks cover the curated consecutive groups, revised spread count, unchanged phone projection, safe handling of a changed year, and retaining comparison pairs in odd future sections. Gallery fixtures cover pinned featured order followed by chronological remainder, tied years, null years, duplicates, filtering, and unchanged source data.
+- All **five targeted Chrome checks** passed: every desktop spread at **1920×920, 1440×900, and 1366×768**, image proportions/full visibility, caption/page/binding clearance, DOM reading order, every progress target and first/last boundaries, wider stacked oil studies, notebook detail order, gallery filtering/order/reset/zoom/detail navigation, and exact scroll/focus/book-state restoration.
+- Manually inspected every revised spread at 1440×900 and the affected painting/comparison spreads at 1366×768 using saved screenshots. This visual review is distinct from automated geometry/interaction checks. Before/after screenshots and measurements are under ignored `.tools/interior-before-*`, `.tools/interior-after-*`, and `.tools/interior-baseline-geometry.local.json`; targeted review screenshots are in `test-results/interior-*-spread-*.png`.
+- **All 62 headless Chrome browser checks passed** in the final full regression run. This includes all 24 loaded gallery/book/viewer images, the new composition/order checks, every progress destination, boundaries/section jumps, front/back physical turns and bookmark layering, wheel inertia, reduced motion, overlay focus/context restoration, gallery spacing/filter/reset/zoom/detail navigation, image failure/recovery, cleanup, and unchanged emulated phone pages/resizing/swipes. Manually reviewed the final desktop homepage and All works screenshots as well.
+- A comparison against the pre-task data snapshot confirms **all 24 complete artwork records are identical**, including optional metadata; all 24 original file hashes are unchanged. Git confirms the HEIC scripts/manifest, shared image handling, progress component/styles, engine, profile/pocket components and data, and phone media-query rules were not modified. `git diff --check` passed. Physical devices, Safari/Firefox, and calibrated display/color review have not been performed. No mobile layout or photographic corrections are claimed. Changes remain uncommitted and unpushed.
+
+Review using the README portable-Node setup and `npm run dev`, then visit all nine progress destinations and compare Featured first with Newest/Oldest inside All works. Suggested commit after review: `feat: refine notebook study layouts and featured gallery order`.
+
+## Previous stage — HEIC display copies, fitted progress, and shared image states
 
 Implemented the three requested fixes while preserving the existing homepage composition, About/profile/contact content, notebook layouts and engine, selection, and ordering implementation. Artwork records are not rewritten by this work. Rachel's concurrent medium/year edits in `src/data/artworks.ts` are retained separately from the implementation changes. All **24 original file hashes** match the baseline from before this task; no originals were resized, edited, renamed, or deleted. Changes remain uncommitted and unpushed.
 

@@ -46,9 +46,10 @@ test('index entries are unique, filters derive from the data, and filtered detai
   await expect(dialog(page).getByRole('heading', { name: 'Silver', exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Previous artwork', exact: true })).toBeDisabled()
   const drawingCount = artworks.filter((artwork) => artwork.section === 'sketches').length
+  const drawingOrder = collectionResults(artworks, { ...defaultFilters, section: 'sketches' })
   await expect(page.locator('.artwork-navigation > span')).toHaveText(`01 / ${drawingCount}`)
   await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()
-  await expect(dialog(page).getByRole('heading', { name: 'Sisters', exact: true })).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: drawingOrder[1].title, exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Next artwork', exact: true })).toBeEnabled()
   await expect(page.locator('.artwork-navigation > span')).toHaveText(`02 / ${drawingCount}`)
   await page.keyboard.press('Escape')

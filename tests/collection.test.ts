@@ -77,13 +77,31 @@ test('section changes reset incompatible media while retaining compatible filter
   assert.deepEqual(collectionResults(variants, { ...defaultFilters, medium: 'oil on canvas' }).map((item) => item.id), ['a', 'variant'])
 })
 
-test('gallery defaults feature the exact homepage sequence, then stable remaining records once', () => {
+test('gallery defaults feature the exact homepage sequence, then chronological remaining records once', () => {
   const source = [...artworks, artworks[0]]
   const result = collectionResults(source, defaultFilters).map((item) => item.id)
   assert.equal(defaultFilters.order, 'featured')
-  assert.deepEqual(result, [...featuredArtworkIds, ...artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id)).map((item) => item.id)])
+  const remainder = artworks.filter((item) => !(featuredArtworkIds as readonly string[]).includes(item.id)).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year)
+  assert.deepEqual(result, [...featuredArtworkIds, ...remainder.map((item) => item.id)])
   assert.equal(new Set(result).size, artworks.length)
   assert.deepEqual(collectionResults(source, { ...defaultFilters, section: 'sketches' }).map((item) => item.id), result.filter((id) => artworks.find((item) => item.id === id)?.section === 'sketches'))
+})
+
+test('featured remainder keeps equal-year order and nulls last after filtering without mutating source data', () => {
+  const source: Artwork[] = [
+    { ...fixture[0], id: 'undated-first', year: null },
+    { ...fixture[0], id: 'older', year: 2019 },
+    { ...fixture[0], id: 'tie-first', year: 2024 },
+    { ...fixture[0], id: 'fleeting-eternity', year: 2010 },
+    { ...fixture[0], id: 'newest', year: 2025 },
+    { ...fixture[0], id: 'tie-second', year: 2024 },
+    { ...fixture[0], id: 'undated-last', year: null },
+  ]
+  const before = structuredClone(source)
+  assert.deepEqual(collectionResults([...source, source[2]], defaultFilters).map((item) => item.id), ['fleeting-eternity', 'newest', 'tie-first', 'tie-second', 'older', 'undated-first', 'undated-last'])
+  assert.deepEqual(collectionResults(source, { ...defaultFilters, year: 2024 }).map((item) => item.id), ['tie-first', 'tie-second'])
+  assert.deepEqual(collectionResults(source, { ...defaultFilters, year: 'undated' }).map((item) => item.id), ['undated-first', 'undated-last'])
+  assert.deepEqual(source, before)
 })
 
 test('book detail order is confined to the selected artwork section', () => {
