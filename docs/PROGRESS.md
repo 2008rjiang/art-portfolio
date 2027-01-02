@@ -1,6 +1,91 @@
 # Project progress
 
-## Current stage — proportion-aware interiors and chronological gallery remainder
+## Current stage — Home edge tab and multiple-sheet jumps
+
+- Moved Home from the header into `BookTabs.tsx`, above Paintings and Drawings, using the same paper shape, typography, active color, pointer interaction and keyboard focus treatment. All works remains in the header. The tab group is labeled Notebook sections, and its height/gaps fit three usable tabs at desktop and narrow phone widths. The two artwork section keys and reading plan are unchanged.
+- Updated only the existing `BookEngine.tsx` animation boundary for longer jumps. Adjacent navigation retains one 720 ms sheet. A multi-spread/page jump fans real intervening HTML page faces with 620 ms sheet turns and 120 ms staggering. Depth changes while sheets are edge-on so later sheets land above earlier ones; the desk, binding, ribbon and tabs remain stationary.
+- Desktop sheets retain correct outgoing/incoming front/back pairing in both directions. Phone turns retain their existing plain versos. Up to five representative sheets bound rendering for long/future plans, with the full transition taking at most 1.1 seconds. The current six-spread desktop notebook shows every crossed sheet, while long phone jumps sample intermediate pages without changing book content/order.
+- Navigation remains atomic: tabs, counters, progress, URL history and canonical artwork/page anchor confirm only the final destination after the last sheet finishes. Repeated requests during the whole transition are dropped. Reduced motion remains immediate, including preference changes during a multi-sheet turn. Resizing, overlays and unmounting cancel every owned animation together and retain the last confirmed anchor; no timers or extra gesture owner were added.
+- Added seven browser checks covering tab order/geometry/hit testing/focus at 1440, 1366, 390 and 320 px; real forward/back sheet pairing and staggered transforms; progress/keyboard jump distance versus adjacent turns; delayed final confirmation; busy locking; bounded phone jumps; overlay/resize cancellation and reduced motion. Existing bookmark, progress and lifecycle probes now inspect all sheets. Keyboard fixtures follow the relocated Home tab; overlay tests wait for history to restore All works before sending the next Escape.
+- Artwork records, originals, HEIC preparation, editorial selection/pagination, profile/contact/résumé content, gallery filters and viewer behavior were preserved. No dependency, commit, push or deployment was added. README and design brief now describe the three notebook tabs and multi-sheet animation.
+
+Validation: lint, standalone typecheck, production build and all **35 unit/asset tests passed**. All **81 headless Chrome browser checks passed in the final full run**, including the seven new navigation checks, existing desktop/phone gestures, all progress targets and section jumps, paired sheet faces/bookmark depth, reduced motion, resize/remount cleanup, gallery filters/zoom/return context, artwork URLs and About focus/contact behavior. HEIC preparation reused all 23 existing outputs. Manually inspected final desktop Home and forward/back staggered-sheet captures, plus the narrow 320 px homepage; three tabs fit and no binding/ribbon detachment was observed. Screenshots are retained under ignored `test-results/notebook-tabs-*.png` and `multiple-sheets-*.png`. Screenshot inspection is separate from automated checks; physical devices and Safari/Firefox were not tested.
+
+Review using the README portable-Node setup and the local preview: select Drawings from Home, return with the Home edge tab, and jump across several progress segments. Suggested commit after review: `feat: add Home notebook tab and multiple-sheet page jumps`.
+
+## Previous stage — shared editorial selection and shareable artwork URLs
+
+Implemented the latest editorial request. `src/data/editorial.ts` is the single source for the featured sequence and primary-notebook date rule/exceptions. All **24 complete artwork records and original file hashes match the pre-task baseline**; no titles, dates, media, optional fields, source images, display derivatives, profile/contact/résumé content or missing information were changed. No dependencies, image compression/optimization, commit, push or deployment were added.
+
+### Editorial selection and reading plan
+
+Featured order is exactly **Balance → Fleeting eternity → Oil portrait study of old woman**, resolved to `balance`, `fleeting-eternity`, `oil-portrait-study`. This same configuration drives homepage previews/viewer order, gallery Featured first, and notebook presentation. Primary membership is year **> 2022**, plus `balance`, `masquerade`, `abstract-acrylic-1`, `sisters`, `sketch-study-2`. Neither the second abstract nor similarly named sketch records is accidentally selected.
+
+The final primary selection, in notebook reading order, is:
+
+| Section | Artwork | Year | Stable ID |
+| --- | --- | --- | --- |
+| Paintings | Fleeting eternity | 2024 | `fleeting-eternity` |
+| Paintings | Colorful abstract | 2024 | `colorful-abstract` |
+| Paintings | The color of laughter | 2024 | `the-color-of-laughter` |
+| Paintings | Oil study of landscape | 2023 | `oil-landscape-study` |
+| Paintings | Oil portrait study of old woman | 2023 | `oil-portrait-study` |
+| Paintings | Masquerade | 2022 | `masquerade` |
+| Paintings | Abstract acrylic painting | 2022 | `abstract-acrylic-1` |
+| Drawings | Bust Sketch (5) | 2024 | `bust-sketch-5` |
+| Drawings | Silver | 2023 | `silver` |
+| Drawings | Sisters | 2022 | `sisters` |
+| Drawings | Balance | 2021 | `balance` |
+| Drawings | Sketch Study(2) | 2021 | `sketch-study-2` |
+
+These 12 secondary works are now available through **All works and direct artwork links**, rather than interior notebook pages. Their records/files remain intact:
+
+| Paintings | Stable ID | Drawings | Stable ID |
+| --- | --- | --- | --- |
+| Abstract acrylic painting (2) | `abstract-acrylic-2` | Bust Sketch | `bust-sketch` |
+| Oil Metal Study | `oil-metal-study` | Bust Sketch(2) | `bust-sketch-2` |
+| Oil Study | `oil-study` | Bust Sketch(3) | `bust-sketch-3` |
+| Oil Study(2) | `oil-study-2` | Car Sketch | `car-sketch` |
+| Oil Study(3) | `oil-study-3` | Sketch Portrait Study | `sketch-portrait-study` |
+| Oil Study(4) | `oil-study-4` | Sketch Study | `sketch-study` |
+
+- The reading plan has **6 desktop spreads / 14 individual phone pages**: opening, three Paintings spreads, two Drawings spreads. The unchanged stable year comparator runs on each selected section before pagination. Ties retain source order; null years remain last. No finer dates or filename inference are introduced.
+- Fleeting eternity, the older-woman portrait and Balance each receive a substantial individual interior page at their chronological position. Other selected work stays complete and clear of captions/binding; Masquerade / Abstract acrylic painting stack, while Bust Sketch (5) / Silver use proportional columns. Current sections have no duplicate artwork or empty terminal pages. Future odd plans prefer nonfeatured comparisons and rebalance consecutive pages; a lone-work section can still require an unprinted verso.
+- Section destinations, year headers, boundaries, notebook viewer orders and progress counts all derive from the selected plan. The engine and progress component/styles are unchanged. Secondary works are never reintroduced merely to fill a page.
+- The existing opening journal composition, name card, clip/tape, papers, pocket and handwriting remain. Balance is the large leading image, with two fitted portrait frames beside it. Only local artwork-frame dimensions/positions were adapted, including clearance on the phone collage; phone page/control layouts otherwise retain their existing structure. The new primary membership changes phone page count, without squeezing desktop groups onto phones.
+- All works retains all 24 unique entries. Featured first pins only matching configured featured IDs, then sorts every remaining result newest to oldest, stable for ties and null years last. Newest/Oldest, actual-label media, section/year filters, reset, empty state, filtered viewer order and gallery geometry remain intact. Filtering never changes the notebook anchor/count/order.
+
+### Artwork URLs and context
+
+- Added native History API handling in `src/lib/artworkHistory.ts` and `src/hooks/useArtworkHistory.ts`; no router dependency or route rewrite is required. URLs use `?artwork=<stable-id>` and preserve other query parameters and hashes.
+- Opening a viewer pushes one entry after saving its originating state. Previous/next replaces that detail entry, retaining its original homepage-only, primary-section or filtered-gallery order. Refresh restores the selected artwork and serialized return context; zoom still resets to Fit on artwork changes/reload.
+- History snapshots contain the confirmed notebook anchor, gallery filters/order/scroll/focus, and return origin. Browser Back/Forward restores visited state. Explicit Close/Escape/visible Back restores the promised originating context, including after revisiting a detail entry with Forward. Repeated dismissals are locked while Back is pending. Hash-only skip-link navigation preserves the current notebook anchor.
+- Direct primary links close to the matching notebook spread/artwork. Direct secondary links close to All works with that entry revealed/focused. These local dismissals replace the URL without a synthetic history entry. Invalid IDs clear the invalid parameter and leave a usable opening book. Stale/malformed saved IDs or anchors are discarded safely.
+- Existing dialog focus trapping/restoration, overlay background scroll/keyboard/wheel lock, turn cancellation, reduced motion, zoom, native image handling and cleanup remain. The history popstate listener cleans up during development remounting.
+
+### Conservative photographic review
+
+Re-reviewed the existing full-resolution display photographs/contact sheet; **no correction was safe enough to apply**. Source and prepared image bytes/dimensions are unchanged, with no derivative or duplicate record added.
+
+- **Sketch Portrait Study:** upper-left signature and lower-left date sit at sheet edges; the lower edge slopes into a little external background and the full rectangular boundary is not visible. Rectangular cropping/rotation could remove writing or intentional margins.
+- **Bust Sketch / Bust Sketch(2):** clips overlap the paper at the upper edge, with complete corners/margins unverified. Removing those surroundings would require cutting paper or retouching.
+- **Bust Sketch(3):** tightly photographed with writing near the lower-right edge and incomplete boundaries; a defensible angle and safe retained rectangle cannot be established.
+
+Drawing marks, signatures/dates, paper margins, texture and actual color are preserved. All four remain accessible in All works/direct links. The existing HEIC preparation, manifest, shared loading/error states and 23 cached full-resolution display copies were preserved.
+
+### Validation and review
+
+- `npm run lint`, `npm run typecheck`, `npm run build` and **all 35 unit/asset tests passed** using the documented portable Node setup. Build preparation performed **0 conversions and reused all 23** valid HEIC outputs. The existing real decoder, eight orientation fixtures, asset hashes/cache/error recovery and Unicode/path checks remain covered.
+- New unit coverage verifies the exact date cutoff/exceptions, featured IDs, 12-work membership, stable primary chronology, 6/14 counts, featured interior space, odd future plans, all-24 gallery retention/order and URL/state validation. Existing gesture/overlay/image-fitting checks remain.
+- **All 74 distinct Chrome browser checks passed across the regression and focused rerun.** The full run had 73 passes and one stale fixture expecting `01 / 7` instead of the existing zero-padded `01 / 07`. After correcting that expectation, all 12 overlay checks passed in the focused rerun. No implementation change was needed for that failure.
+- All 12 new editorial/URL browser checks passed: complete nonoverlapping featured images at **1920×920, 1440×900, 1366×768 and 390×844**; homepage three-only viewer order; direct primary/secondary/invalid links; refresh; Back/Forward; Close/Escape/visible Back; unchanged query/hash; collection filters/order/exact scroll/focus; book anchor/progress isolation; zoom reset; native skip-link history; double dismissal; listener cleanup/remounting.
+- Regression coverage includes every primary desktop page/progress target/boundary/section jump, image ratios/caption clearance, all 24 loaded gallery/viewer originals, filtered ordering/reset, physical front/back turns/bookmark depth, wheel inertia, reduced motion, responsive anchors/phone swipes, About focus/content, gallery spacing and image failure/recovery. Metadata deep equality and all **24 original SHA-256 hashes** were checked again after implementation.
+- Manually inspected final Chrome captures of the 1440×900 homepage, featured portrait spread, Balance/final drawing spread, fully loaded Featured-first gallery and 390×844 homepage collage. This is screenshot inspection, separate from automated geometry/interaction assertions. Final review captures are under ignored `.tools/editorial-review/`; tests/reports remain ignored. No clipping/distortion or caption/binding collision was found in those captures.
+- Git confirms no changes to `artworks.ts`, `site.ts`, original/generated art, HEIC scripts, shared image handling, engine, progress component/global styles or About/pocket components. Mobile page/control layout rules were preserved; the expressly authorized local homepage image-frame adaptation is the sole phone presentation adjustment. Physical devices, Safari/Firefox, screen readers and calibrated color review were not performed.
+
+Review at the local preview with the README portable-Node setup: opening collage, all six progress destinations, All works filters, and primary/secondary URLs. Shared editorial choices are in `src/data/editorial.ts`; bio content remains in `src/data/site.ts`. Changes are uncommitted and unpushed. Suggested commit after review: `feat: curate notebook selections and add shareable artwork URLs`.
+
+## Previous stage — proportion-aware interiors and chronological gallery remainder
 
 Refined desktop interior presentation and Featured first ordering. All 24 artwork records, IDs, metadata, original files, HEIC display assets, homepage composition, profile/pocket/contact content, phone layout rules, engine, and progress-strip implementation are preserved. No dependencies, image edits/optimization, commit, push, or deployment were added.
 

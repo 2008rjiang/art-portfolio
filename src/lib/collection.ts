@@ -1,5 +1,5 @@
 import type { Artwork, Section } from '../data/artworks.ts'
-import { featuredArtworkIds } from '../data/bookLayout.ts'
+import { featuredArtworkIds, primaryArtworks } from '../data/editorial.ts'
 import { chronologicalArtworks, uniqueArtworks } from './artworkOrder.ts'
 
 export type CollectionFilters = {
@@ -48,6 +48,7 @@ export function collectionYears(items: readonly Artwork[]) {
 }
 
 export function sectionOrder(items: readonly Artwork[], id: string) {
-  const section = items.find((item) => item.id === id)?.section
-  return chronologicalArtworks(items.filter((item) => item.section === section)).map((item) => item.id)
+  const primary = primaryArtworks(items)
+  const section = primary.find((item) => item.id === id)?.section
+  return chronologicalArtworks(primary.filter((item) => item.section === section)).map((item) => item.id)
 }

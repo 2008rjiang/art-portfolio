@@ -6,6 +6,7 @@ import { artworks, developmentArtworks } from '../src/data/artworks.ts'
 import { pages, featuredArtworkIds } from '../src/data/bookLayout.ts'
 import { collectionMedia, collectionResults, collectionYears, defaultFilters, normalizeMedium, sectionOrder, updateCollectionFilters } from '../src/lib/collection.ts'
 import type { Artwork } from '../src/data/artworks.ts'
+import { primaryArtworks } from '../src/data/editorial.ts'
 
 test('every imported original has a unique record, local image and book destination', () => {
   const files = (['paintings', 'sketches'] as const).flatMap((section) => readdirSync(`public/art/${section}`).filter((filename) => /\.(heic|heif|jpe?g|png|webp|avif|svg)$/i.test(filename)).map((filename) => `public/art/${section}/${filename}`))
@@ -19,7 +20,7 @@ test('every imported original has a unique record, local image and book destinat
     assert.ok(readdirSync(path.dirname(artwork.sourceFile!)).includes(path.basename(artwork.sourceFile!)))
     assert.equal(`public${decodeURIComponent(artwork.image)}`, artwork.sourceFile)
     assert.ok(existsSync(`public${decodeURIComponent(artwork.image)}`))
-    assert.ok(pages.some((page) => (page.artworkIds as readonly string[]).includes(artwork.id)))
+    assert.equal(pages.some((page) => (page.artworkIds as readonly string[]).includes(artwork.id)), primaryArtworks(artworks).some((item) => item.id === artwork.id))
     assert.equal(artwork.isSample, false)
     assert.ok(artwork.width > 0 && artwork.height > 0)
   }
@@ -106,8 +107,9 @@ test('featured remainder keeps equal-year order and nulls last after filtering w
 
 test('book detail order is confined to the selected artwork section', () => {
   assert.deepEqual(sectionOrder(artworks, 'sisters'), pages.filter((page) => page.section === 'sketches').map((page) => page.id))
-  assert.equal(sectionOrder(artworks, 'sisters').length, artworks.filter((item) => item.section === 'sketches').length)
-  assert.equal(sectionOrder(artworks, 'masquerade').length, artworks.filter((item) => item.section === 'paintings').length)
-  assert.deepEqual(sectionOrder(fixture, 'a'), ['b', 'a', 'f', 'e'])
+  assert.equal(sectionOrder(artworks, 'sisters').length, primaryArtworks(artworks).filter((item) => item.section === 'sketches').length)
+  assert.equal(sectionOrder(artworks, 'masquerade').length, primaryArtworks(artworks).filter((item) => item.section === 'paintings').length)
+  assert.deepEqual(sectionOrder(fixture, 'a'), ['b', 'a'])
+  assert.deepEqual(sectionOrder(artworks, 'oil-study-2'), [])
   assert.deepEqual(sectionOrder(artworks, 'does-not-exist'), [])
 })

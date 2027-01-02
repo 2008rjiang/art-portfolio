@@ -2,6 +2,8 @@ import { artworks } from './artworks.ts'
 import type { Artwork, Section } from './artworks.ts'
 import { sectionLabels } from './sections.ts'
 import { chronologicalArtworks } from '../lib/artworkOrder.ts'
+import { featuredArtworkIds, primaryArtworks } from './editorial.ts'
+export { featuredArtworkIds } from './editorial.ts'
 
 export type BookSection = 'home' | Section
 export type PageKind = 'welcome' | 'collage' | 'artwork'
@@ -23,9 +25,9 @@ export type BookPagePlan = {
 }
 export type Spread = { id: string; section: BookSection; label: string; pages: readonly BookPagePlan[] }
 
-// The homepage preview is deliberately independent of notebook chronology.
-// All works Featured first reuses this exact selection and order.
-export const featuredArtworkIds = ['fleeting-eternity', 'silver', 'masquerade'] as const
+// Editorial membership and the homepage/gallery featured order have one source.
+export const notebookArtworks = primaryArtworks(artworks)
+const featured = new Set<string>(featuredArtworkIds)
 
 function yearLabel(items: readonly Artwork[]) {
   const years = [...new Set(items.flatMap((item) => item.year === null ? [] : [item.year]))]
@@ -39,15 +41,8 @@ type DesktopGroup = { ids: readonly string[]; composition?: BookPagePlan['compos
 // Apply a group only when its complete sequence is still consecutive after
 // sorting. A later date edit cannot silently pull a work out of reading order.
 const desktopGroups: readonly DesktopGroup[] = [
-  { ids: ['the-color-of-laughter'] },
-  { ids: ['oil-landscape-study', 'oil-portrait-study'], composition: 'portraits' },
   { ids: ['masquerade', 'abstract-acrylic-1'], composition: 'stack' },
-  { ids: ['abstract-acrylic-2', 'oil-metal-study'], composition: 'portrait-landscape' },
-  { ids: ['oil-study-4', 'oil-study'], composition: 'portraits' },
-  { ids: ['oil-study-2', 'oil-study-3'], composition: 'stack' },
-  { ids: ['bust-sketch-3', 'sketch-study'], composition: 'portrait-landscape' },
-  { ids: ['sketch-study-2', 'bust-sketch'], composition: 'portraits' },
-  { ids: ['bust-sketch-2', 'car-sketch'], composition: 'portraits' },
+  { ids: ['bust-sketch-5', 'silver'], composition: 'portraits' },
 ]
 
 function composeArtPage(items: readonly Artwork[], section: Section, override?: DesktopGroup): BookPagePlan {
@@ -61,20 +56,41 @@ function composeArtPage(items: readonly Artwork[], section: Section, override?: 
     composition,
     // Matching portrait heights use each image's proportions, rather than
     // forcing dissimilar photos into equal-width columns.
-    columnWeights: composition === 'portraits' ? [items[0].width / items[0].height, items[1].width / items[1].height] : undefined,
+    columnWeights: composition === 'portraits'
+      ? items.some((item) => featured.has(item.id))
+        ? [featured.has(items[0].id) ? 1.6 : 1, featured.has(items[1].id) ? 1.6 : 1]
+        : [items[0].width / items[0].height, items[1].width / items[1].height]
+      : undefined,
   }
 }
 
 function paginate(items: readonly Artwork[], section: Section) {
   const plans: BookPagePlan[] = []
   for (let index = 0; index < items.length;) {
-    const override = desktopGroups.find((group) => group.ids.every((id, offset) => items[index + offset]?.id === id))
-    const count = override?.ids.length ?? (section === 'sketches' || index < 2 || items[index].height / items[index].width > 1.7 ? 1 : 2)
+    const override = desktopGroups.find((group) => group.ids.every((id, offset) => items[index + offset]?.id === id && !featured.has(id)))
+    const count = override?.ids.length ?? 1
     plans.push(composeArtPage(items.slice(index, index + count), section, override))
     index += count
   }
-  // Preserve intentional groups. Never split the last pair into two oversized
-  // features merely to fill a spread when a future catalog has an odd page.
+  // Balance a future odd plan with consecutive singles, preferring a comparison
+  // without featured works. Current sections finish with artwork on both faces.
+  if (plans.length % 2) {
+    const candidates = plans.slice(0, -1).flatMap((page, index) => page.artworkIds.length === 1 && plans[index + 1].artworkIds.length === 1 ? [index] : [])
+    candidates.sort((a, b) => [...plans[a].artworkIds, ...plans[a + 1].artworkIds].filter((id) => featured.has(id)).length - [...plans[b].artworkIds, ...plans[b + 1].artworkIds].filter((id) => featured.has(id)).length)
+    const index = candidates[0]
+    if (index !== undefined) {
+      const ids = [...plans[index].artworkIds, ...plans[index + 1].artworkIds]
+      plans.splice(index, 2, composeArtPage(items.filter((item) => ids.includes(item.id)), section))
+    } else {
+      // If singles are separated by comparisons, split a comparison rather
+      // than manufacture a blank last page. A lone work is the only exception.
+      const pairIndex = plans.map((page) => page.artworkIds.length).lastIndexOf(2)
+      if (pairIndex >= 0) {
+        const pair = plans[pairIndex].artworkIds.map((id) => items.find((item) => item.id === id)!)
+        plans.splice(pairIndex, 1, ...pair.map((item) => composeArtPage([item], section)))
+      }
+    }
+  }
   if (plans.length % 2) plans.push({ id: `${section}:verso`, section, kind: 'verso', pageIds: [], artworkIds: [] })
   return plans
 }
@@ -88,7 +104,7 @@ export function buildReadingPlan(items: readonly Artwork[]) {
   const spreads: Spread[] = [{ id: 'opening', section: 'home', label: 'Opening spread', pages: opening.map((page) => ({ ...page, pageIds: [page.id] })) }]
   for (const section of ['paintings', 'sketches'] as const) {
     // Sort the complete section BEFORE grouping/pagination, never page by page.
-    const ordered = chronologicalArtworks(items.filter((item) => item.section === section))
+    const ordered = chronologicalArtworks(primaryArtworks(items).filter((item) => item.section === section))
     pages.push(...ordered.map((item): AtomicPage => ({ id: item.id, section, kind: 'artwork', artworkIds: [item.id] })))
     const plans = paginate(ordered, section)
     for (let index = 0; index < plans.length; index += 2) {

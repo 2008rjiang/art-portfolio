@@ -30,8 +30,8 @@
 .book-binding i { height: 5px; width: 6px; background: #decc9b; border-radius: 50%; border: 1px solid #98814f; box-shadow: 0 1px 1px #493a2b; }
 .book-ribbon { position: absolute; top: -9px; bottom: 10%; width: 6px; left: calc(50% + 5px); z-index: 10; pointer-events: none; border-radius: 6px; background: repeating-linear-gradient(85deg, #8e3c22 0 1px, #cc6a36 1px 3px, #ab4922 3px 5px); box-shadow: 1px 1px 2px #4a2b2250; }
 .book-ribbon::after { content: ''; position: absolute; bottom: -19px; left: -4px; width: 16px; height: 25px; background: repeating-linear-gradient(85deg, transparent 0 1px, #9f4927 1px 3px); clip-path: polygon(24% 0, 74% 0, 100% 100%, 0 100%); }
-.book-tabs { position: absolute; top: 17%; right: -37px; bottom: 30%; display: flex; flex-direction: column; gap: 17px; width: 51px; z-index: -1; }
-.book-tab { position: relative; writing-mode: vertical-rl; border: 1px solid #cfbb92; border-radius: 0 15px 17px 0; background: url('/textures/paper.svg'), #e2d0ad; font-family: var(--serif); font-size: clamp(17px, 1.9vw, 28px); font-weight: bold; flex: 1; width: 100%; min-height: 110px; display: flex; align-items: center; justify-content: center; padding-left: 8px; box-shadow: 4px 5px 5px #0b1b2038; transition: padding .15s, background-color .15s; }
+.book-tabs { position: absolute; top: 12%; right: -37px; bottom: 12%; display: flex; flex-direction: column; gap: 14px; width: 51px; z-index: -1; }
+.book-tab { position: relative; writing-mode: vertical-rl; border: 1px solid #cfbb92; border-radius: 0 15px 17px 0; background: url('/textures/paper.svg'), #e2d0ad; font-family: var(--serif); font-size: clamp(17px, 1.9vw, 28px); font-weight: bold; flex: 1; width: 100%; min-height: 96px; display: flex; align-items: center; justify-content: center; padding-left: 8px; box-shadow: 4px 5px 5px #0b1b2038; transition: padding .15s, background-color .15s; }
 .book-tab:hover { background-color: #f2e3c4; padding-left: 15px; }
 .book-tab[aria-current] { background-color: #d5d5a9; }
 .book-tab:focus-visible { outline-color: #f3e5be; outline-offset: 3px; }
@@ -95,6 +95,17 @@
 .collage-note { position: absolute; bottom: 4%; right: 11%; text-align: center; font-size: 3.65cqw; transform: rotate(-5deg); }
 .rust-star { position: absolute; font-family: var(--hand); font-size: 7cqw; color: var(--rust); top: 5%; right: -20%; transform: rotate(15deg); }
 
+/* The three new portraits keep their complete proportions within the same
+   journal collage. Only these desktop artwork frames change position/size. */
+@media (min-width: 761px) {
+  .collage-feature { left: 8%; top: 5%; width: 50%; height: 77%; }
+  .collage-portrait { left: auto; right: 3%; top: 6%; bottom: auto; width: 33%; height: 36%; }
+  .collage-small { right: 3%; bottom: 19%; width: 33%; height: 38%; }
+}
+/* Fit the replacement leading artwork above the existing phone collage's two
+   lower frames; the phone page layout and frame positions remain intact. */
+.reading-single .collage-feature { height: 42%; }
+
 /* Composition is in the reading plan. Compact headers leave most of the paper
    to the art; asymmetric groups follow the actual portrait/landscape shapes. */
 .page-heading { position: absolute; top: 3%; left: 6%; right: 7%; height: 7%; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #8e896845; padding-bottom: 1%; }
@@ -145,8 +156,8 @@
   .book-binding { display: none; }
   .book-ribbon { left: 3px; width: 3px; top: -3px; bottom: 10%; }
   .book-ribbon::after { left: -2px; width: 7px; height: 15px; bottom: -12px; }
-  .book-tabs { width: 35px; right: -27px; top: 19%; bottom: 30%; gap: 12px; }
-  .book-tab { font-size: 18px; min-height: 130px; border-radius: 0 10px 12px 0; padding-left: 4px; }
+  .book-tabs { width: 35px; right: -27px; gap: 12px; }
+  .book-tab { font-size: 18px; border-radius: 0 10px 12px 0; padding-left: 4px; }
   .book-tab:hover { padding-left: 4px; }
   .welcome-backing { top: 6%; left: 10%; width: 77%; height: 42%; }
   .identity-note { top: 8%; left: 19%; width: 72%; padding-top: 9%; }

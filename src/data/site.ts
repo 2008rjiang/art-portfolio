@@ -13,3 +13,4 @@ export const site = {
   resumeUrl: null as string | null,
   isPrototype: true,
 }
+ 

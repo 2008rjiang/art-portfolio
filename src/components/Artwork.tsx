@@ -34,7 +34,7 @@ export function Artwork({ id, className = '', preview = false }: { id: string; c
     <figure ref={figure} className={`artwork ${preview ? 'artwork-preview' : ''} ${className}`}>
       <div className="artwork-mat" ref={mat}>
         <button ref={button} type="button" className="artwork-open" data-book-artwork data-artwork-id={id} aria-haspopup="dialog" aria-label={`View ${artwork.title}`} onClick={(event) => {
-          if (!window.getSelection()?.toString()) open?.(id, event.currentTarget)
+          if (!window.getSelection()?.toString()) open?.(id, event.currentTarget, preview ? 'featured' : 'book')
         }}>
           <DisplayImage src={artwork.image} title={artwork.title} alt={artwork.alt} width={artwork.width} height={artwork.height} fill />
         </button>

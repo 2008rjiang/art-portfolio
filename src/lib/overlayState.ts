@@ -1,7 +1,7 @@
 import type { CollectionFilters } from './collection.ts'
 import { defaultFilters } from './collection.ts'
 
-export type CollectionContext = { filters: CollectionFilters; scrollTop: number; focusArtworkId?: string }
+export type CollectionContext = { filters: CollectionFilters; scrollTop: number; focusArtworkId?: string; revealArtwork?: boolean }
 type ReturnView = { view: 'book' } | { view: 'collection'; context: CollectionContext }
 export type OverlayState =
   | { view: 'closed' }
@@ -25,7 +25,7 @@ export function overlayReducer(state: OverlayState, action: OverlayAction): Over
     case 'filter': return state.view === 'collection' ? { view: 'collection', context: { filters: action.filters, scrollTop: 0 } } : state
     case 'open-book-artwork': return action.order.includes(action.artworkId) ? { view: 'detail', artworkId: action.artworkId, order: action.order, returnTo: { view: 'book' } } : state
     case 'open-index-artwork': return state.view === 'collection' && action.order.includes(action.artworkId)
-      ? { view: 'detail', artworkId: action.artworkId, order: action.order, returnTo: { view: 'collection', context: { ...state.context, scrollTop: action.scrollTop, focusArtworkId: action.artworkId } } } : state
+      ? { view: 'detail', artworkId: action.artworkId, order: action.order, returnTo: { view: 'collection', context: { ...state.context, ...(state.context.revealArtwork ? { revealArtwork: false } : {}), scrollTop: action.scrollTop, focusArtworkId: action.artworkId } } } : state
     case 'step': {
       if (state.view !== 'detail') return state
       const next = state.order.indexOf(state.artworkId) + action.direction

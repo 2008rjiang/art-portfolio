@@ -3,6 +3,7 @@ import { artworks } from '../../src/data/artworks'
 import { featuredArtworkIds, spreads } from '../../src/data/bookLayout'
 import { chronologicalArtworks } from '../../src/lib/artworkOrder'
 import { collectionResults, defaultFilters } from '../../src/lib/collection'
+import { primaryArtworks } from '../../src/data/editorial'
 
 for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768]]) {
   test(`revised desktop comparisons preserve full images, reading order and clear captions at ${width}`, async ({ page }) => {
@@ -44,7 +45,7 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768]]) {
       }
       if (width !== 1920) await page.screenshot({ path: `test-results/interior-${width}-spread-${index + 1}.png` })
     }
-    const expected = (['paintings', 'sketches'] as const).flatMap((section) => chronologicalArtworks(artworks.filter((artwork) => artwork.section === section)).map((artwork) => artwork.id))
+    const expected = (['paintings', 'sketches'] as const).flatMap((section) => chronologicalArtworks(primaryArtworks(artworks).filter((artwork) => artwork.section === section)).map((artwork) => artwork.id))
     expect(seen).toEqual(expected)
     await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
     await targets.first().click()
@@ -52,16 +53,16 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768]]) {
   })
 }
 
-test('landscape studies use wider stacked images and notebook details retain the chronological section order', async ({ page }) => {
+test('selected landscape comparisons and featured portrait retain space and the primary section viewer order', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  const spreadIndex = spreads.findIndex((spread) => spread.pages.some((paper) => paper.artworkIds.includes('oil-study-2')))
+  const spreadIndex = spreads.findIndex((spread) => spread.pages.some((paper) => paper.artworkIds.includes('masquerade')))
   await page.getByRole('group', { name: 'Notebook spreads' }).getByRole('button').nth(spreadIndex).click()
-  const oil = page.locator('.book-surface [data-artwork-id="oil-study"]')
-  const second = page.locator('.book-surface [data-artwork-id="oil-study-2"]')
-  const third = page.locator('.book-surface [data-artwork-id="oil-study-3"]')
+  const oil = page.locator('.book-surface [data-artwork-id="oil-portrait-study"]')
+  const second = page.locator('.book-surface [data-artwork-id="masquerade"]')
+  const third = page.locator('.book-surface [data-artwork-id="abstract-acrylic-1"]')
   const portrait = (await oil.boundingBox())!, landscape = (await second.boundingBox())!, next = (await third.boundingBox())!
-  expect(landscape.width).toBeGreaterThan(portrait.width * 1.2)
+  expect(portrait.height).toBeGreaterThan(landscape.height * 1.8)
   expect(landscape.y + landscape.height).toBeLessThan(next.y)
   // The comparison fills the available height instead of centering a short
   // band of equal-width landscape thumbnails across an otherwise empty page.
@@ -69,9 +70,9 @@ test('landscape studies use wider stacked images and notebook details retain the
   expect((next.y + next.height - landscape.y) / group.height).toBeGreaterThan(.85)
   const anchor = await page.locator('.book-shell').getAttribute('data-position')
   await second.click()
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Oil Study(2)', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Masquerade', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Next artwork', exact: true }).click()
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Oil Study(3)', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Abstract acrylic painting', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next artwork', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(second).toBeFocused()

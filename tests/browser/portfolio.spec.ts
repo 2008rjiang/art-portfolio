@@ -8,7 +8,7 @@ const drawings = pages.filter((page) => page.section === 'sketches').map((page) 
 async function expectUsableLayout(page: Page) {
   await expect(page.locator('#book-pages')).toHaveAttribute('data-turning', 'false')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
-  for (const tab of await page.getByRole('navigation', { name: 'Artwork sections' }).getByRole('button').all()) {
+  for (const tab of await page.getByRole('navigation', { name: 'Notebook sections' }).getByRole('button').all()) {
     await expect(tab).toBeInViewport()
     const box = await tab.boundingBox()
     if (!box) throw new Error('Missing tab')
@@ -125,7 +125,10 @@ test('keyboard, reduced motion, and unconfigured contact remain safe', async ({ 
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.book-shell')).toHaveAttribute('data-position', 'welcome')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Paintings', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Drawings', exact: true })).toBeFocused()
+  await page.getByRole('button', { name: 'All works', exact: true }).focus()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'About Rachel' })).toBeFocused()
 })

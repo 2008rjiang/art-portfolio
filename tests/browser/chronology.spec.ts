@@ -4,9 +4,11 @@ import { artworks } from '../../src/data/artworks'
 import { featuredArtworkIds, spreads } from '../../src/data/bookLayout'
 import { chronologicalArtworks } from '../../src/lib/artworkOrder'
 import { collectionResults, defaultFilters } from '../../src/lib/collection'
+import { primaryArtworks } from '../../src/data/editorial'
 
-const paintings = chronologicalArtworks(artworks.filter((artwork) => artwork.section === 'paintings')).map((artwork) => artwork.id)
-const drawings = chronologicalArtworks(artworks.filter((artwork) => artwork.section === 'sketches')).map((artwork) => artwork.id)
+const primary = primaryArtworks(artworks)
+const paintings = chronologicalArtworks(primary.filter((artwork) => artwork.section === 'paintings')).map((artwork) => artwork.id)
+const drawings = chronologicalArtworks(primary.filter((artwork) => artwork.section === 'sketches')).map((artwork) => artwork.id)
 
 test('notebook chronology continues across spreads in visible reading order with readable typography', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -35,7 +37,7 @@ test('notebook chronology continues across spreads in visible reading order with
     await page.screenshot({ path: `test-results/chronological-spread-${index}.png` })
   }
   expect(visited).toEqual([...paintings, ...drawings])
-  expect(new Set(visited).size).toBe(artworks.length)
+  expect(new Set(visited).size).toBe(primary.length)
   await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Drawings', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('button', { name: 'Sketches', exact: true })).toHaveCount(0)

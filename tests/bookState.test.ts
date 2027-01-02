@@ -3,6 +3,19 @@ import { test } from 'node:test'
 import { artworks } from '../src/data/artworks.ts'
 import { buildReadingPlan, pages, phonePages, spreads, featuredArtworkIds } from '../src/data/bookLayout.ts'
 import { getBookView, navigate } from '../src/lib/bookState.ts'
+import { editorial, primaryArtworks } from '../src/data/editorial.ts'
+
+const primary = primaryArtworks(artworks)
+
+test('editorial choices resolve exact IDs, date cutoff and named exceptions without altering the catalog', () => {
+  assert.deepEqual(featuredArtworkIds, ['balance', 'fleeting-eternity', 'oil-portrait-study'])
+  assert.equal(editorial.notebook.afterYear, 2022)
+  assert.deepEqual(primary.map((artwork) => artwork.id), ['oil-landscape-study', 'masquerade', 'fleeting-eternity', 'abstract-acrylic-1', 'colorful-abstract', 'oil-portrait-study', 'the-color-of-laughter', 'silver', 'balance', 'sisters', 'bust-sketch-5', 'sketch-study-2'])
+  assert.equal(artworks.length, 24)
+  assert.ok(!primary.some((artwork) => artwork.id === 'abstract-acrylic-2' || artwork.id === 'sketch-study'))
+  const fixture = artworks.map((artwork) => ({ ...artwork, year: null }))
+  assert.deepEqual(primaryArtworks(fixture).map((artwork) => artwork.id), fixture.filter((artwork) => (editorial.notebook.exceptions as readonly string[]).includes(artwork.id)).map((artwork) => artwork.id))
+})
 
 test('every layout references known, uniquely identified content', () => {
   assert.equal(new Set(artworks.map((item) => item.id)).size, artworks.length)
@@ -28,9 +41,9 @@ test('section jumps derive their destinations from the layout', () => {
 
 test('chronological pagination keeps every artwork once, before and across spread boundaries', () => {
   const interior = spreads.filter((spread) => spread.section !== 'home').flatMap((spread) => spread.pages)
-  const expected = (['paintings', 'sketches'] as const).flatMap((section) => artworks.filter((item) => item.section === section).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year).map((item) => item.id))
+  const expected = (['paintings', 'sketches'] as const).flatMap((section) => primary.filter((item) => item.section === section).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year).map((item) => item.id))
   assert.deepEqual(interior.flatMap((page) => page.artworkIds), expected)
-  assert.equal(new Set(interior.flatMap((page) => page.artworkIds)).size, artworks.length)
+  assert.equal(new Set(interior.flatMap((page) => page.artworkIds)).size, primary.length)
   for (const spread of spreads) assert.equal(spread.pages.length, 2)
   for (const page of phonePages.filter((page) => page.section !== 'home')) assert.equal(page.artworkIds.length, 1)
 })
@@ -40,7 +53,7 @@ test('sorting before pagination retains tied and undated source order without ch
   const before = structuredClone(fixture)
   const plan = buildReadingPlan(fixture)
   for (const section of ['paintings', 'sketches'] as const) {
-    const expected = fixture.filter((item) => item.section === section).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year).map((item) => item.id)
+    const expected = primaryArtworks(fixture).filter((item) => item.section === section).sort((a, b) => a.year === null ? b.year === null ? 0 : 1 : b.year === null ? -1 : b.year - a.year).map((item) => item.id)
     assert.deepEqual(plan.spreads.filter((spread) => spread.section === section).flatMap((spread) => spread.pages.flatMap((page) => page.artworkIds)), expected)
     assert.deepEqual(plan.phonePages.filter((page) => page.section === section).flatMap((page) => page.artworkIds), expected)
   }
@@ -48,31 +61,33 @@ test('sorting before pagination retains tied and undated source order without ch
   assert.deepEqual(fixture, before)
 })
 
-test('desktop comparisons follow consecutive works and leave phone pages individually composed', () => {
+test('primary comparisons preserve featured space, exclude secondary works and retain individual phone layouts', () => {
   const interior = spreads.flatMap((spread) => spread.pages).filter((page) => page.section !== 'home')
-  const oilPair = interior.find((page) => page.artworkIds.includes('oil-study-2'))!
-  assert.deepEqual(oilPair.artworkIds, ['oil-study-2', 'oil-study-3'])
-  assert.equal(oilPair.composition, 'stack')
-  assert.equal(oilPair.yearLabel, '2021')
-  const olderDrawings = spreads.at(-1)!.pages
-  assert.deepEqual(olderDrawings.flatMap((page) => page.artworkIds), ['sketch-study-2', 'bust-sketch', 'bust-sketch-2', 'car-sketch'])
-  assert.ok(olderDrawings.every((page) => page.kind === 'studies' && page.artworkIds.length === 2))
-  assert.equal(spreads.length, 9)
-  assert.equal(phonePages.length, 26)
+  for (const id of featuredArtworkIds) assert.deepEqual(interior.find((page) => page.artworkIds.includes(id))!.artworkIds, [id])
+  const landscapePair = interior.find((page) => page.artworkIds.includes('masquerade'))!
+  assert.deepEqual(landscapePair.artworkIds, ['masquerade', 'abstract-acrylic-1'])
+  assert.equal(landscapePair.composition, 'stack')
+  assert.equal(landscapePair.yearLabel, '2022')
+  assert.ok(interior.every((page) => page.artworkIds.length > 0))
+  assert.equal(spreads.length, 6)
+  assert.equal(phonePages.length, 14)
   assert.ok(phonePages.every((page) => !page.composition && !page.columnWeights))
   // If a supplied year changes, overrides must respect the new reading order.
-  const changed = artworks.map((artwork) => artwork.id === 'oil-study-3' ? { ...artwork, year: 2030 } : artwork)
+  const changed = artworks.map((artwork) => artwork.id === 'masquerade' ? { ...artwork, year: 2030 } : artwork)
   const plan = buildReadingPlan(changed)
-  assert.ok(!plan.spreads.some((spread) => spread.pages.some((page) => page.artworkIds.includes('oil-study-2') && page.artworkIds.includes('oil-study-3'))))
+  assert.ok(!plan.spreads.some((spread) => spread.pages.some((page) => page.artworkIds.includes('masquerade') && page.artworkIds.includes('abstract-acrylic-1'))))
 })
 
-test('odd future sections retain comparison groups instead of turning the final study into a hero', () => {
-  const sample = artworks.filter((artwork) => ['fleeting-eternity', 'colorful-abstract', 'oil-study-2', 'oil-study-3'].includes(artwork.id))
+test('odd future selections balance consecutive nonfeatured works without empty terminal pages', () => {
+  const sample = artworks.filter((artwork) => ['fleeting-eternity', 'colorful-abstract', 'the-color-of-laughter', 'oil-landscape-study', 'oil-portrait-study'].includes(artwork.id))
   const plan = buildReadingPlan(sample)
   const paintingPages = plan.spreads.filter((spread) => spread.section === 'paintings').flatMap((spread) => spread.pages)
-  assert.deepEqual(paintingPages.at(-2)!.artworkIds, ['oil-study-2', 'oil-study-3'])
-  assert.equal(paintingPages.at(-1)!.kind, 'verso')
-  assert.deepEqual(paintingPages.flatMap((page) => page.artworkIds), ['fleeting-eternity', 'colorful-abstract', 'oil-study-2', 'oil-study-3'])
+  assert.ok(paintingPages.every((page) => page.kind !== 'verso'))
+  assert.deepEqual(paintingPages.find((page) => page.artworkIds.includes('fleeting-eternity'))!.artworkIds, ['fleeting-eternity'])
+  assert.deepEqual(paintingPages.find((page) => page.artworkIds.includes('oil-portrait-study'))!.artworkIds, ['oil-portrait-study'])
+  assert.deepEqual(paintingPages.flatMap((page) => page.artworkIds), ['fleeting-eternity', 'colorful-abstract', 'the-color-of-laughter', 'oil-landscape-study', 'oil-portrait-study'])
+  const pairOnly = buildReadingPlan(artworks.filter((artwork) => ['masquerade', 'abstract-acrylic-1'].includes(artwork.id)))
+  assert.ok(pairOnly.spreads.filter((spread) => spread.section === 'paintings').every((spread) => spread.pages.every((page) => page.artworkIds.length > 0)))
 })
 
 test('progress jumps derive spread destinations from the actual plan and preserve same-spread anchors', () => {

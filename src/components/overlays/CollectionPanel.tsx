@@ -38,6 +38,9 @@ export function CollectionPanel({ context, active, dispatch }: { context: Collec
       scroller.current.scrollTop = context.scrollTop
       const entry = Array.from(scroller.current.querySelectorAll<HTMLButtonElement>('[data-index-artwork]')).find((button) => button.dataset.indexArtwork === context.focusArtworkId)
       entry?.focus({ preventScroll: true })
+      if (entry && context.revealArtwork) {
+        scroller.current.scrollTop += entry.getBoundingClientRect().top - scroller.current.getBoundingClientRect().top
+      }
     }
   }, [active, context])
 

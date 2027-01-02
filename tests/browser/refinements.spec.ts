@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { spreads } from '../../src/data/bookLayout'
+import { featuredArtworkIds, spreads } from '../../src/data/bookLayout'
 
 const settled = (page: Page) => expect(page.locator('#book-pages')).toHaveAttribute('data-turning', 'false')
 async function freeze(page: Page, time: number) {
-  await page.locator('.turn-leaf').evaluate((element, time) => {
+  await page.locator('.book-turn-viewport').evaluate((element, time) => {
     for (const animation of element.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = time }
   }, time)
 }
 async function finish(page: Page) {
-  await page.locator('.turn-leaf').evaluate((element) => element.getAnimations().forEach((animation) => animation.finish()))
+  await page.locator('.book-turn-viewport').evaluate((element) => element.getAnimations({ subtree: true }).forEach((animation) => animation.finish()))
   await settled(page)
 }
 
@@ -21,7 +21,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator('.welcome-backing, .tracing-sheet, .welcome-note.graph-paper')).toHaveCount(3)
     await expect(page.locator('.section-cards')).toHaveCount(0)
     const ids = await page.locator('.book-surface [data-book-artwork]').evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.artworkId))
-    if (width > 760) expect(ids).toEqual(['fleeting-eternity', 'silver', 'masquerade'])
+    if (width > 760) expect(ids).toEqual([...featuredArtworkIds])
     const card = page.getByRole('button', { name: 'About Rachel' })
     const rest = (await card.boundingBox())!
     const front = (await page.locator('.bio-pocket-front').boundingBox())!
@@ -39,8 +39,7 @@ for (const width of [1440, 390, 320]) {
     await card.hover()
     expect((await card.boundingBox())!.y).toBeLessThan(rest.y - 7)
     await page.mouse.move(0, 0)
-    await page.getByRole('button', { name: 'Home', exact: true }).focus()
-    await page.keyboard.press('Tab')
+    await page.getByRole('button', { name: 'All works', exact: true }).focus()
     await page.keyboard.press('Tab')
     await expect(card).toBeFocused()
     expect((await card.boundingBox())!.y).toBeLessThan(rest.y - 7)
@@ -95,17 +94,17 @@ test('stationary bookmark has consistent depth through forward/backward, section
       const viewport = document.querySelector<HTMLElement>('.book-turn-viewport')!
       const elements = [ribbon, viewport, ...Array.from(viewport.querySelectorAll<HTMLElement>('*'))]
       const previous = elements.map((element) => element.style.pointerEvents)
-      const leaf = viewport.querySelector<HTMLElement>('.turn-leaf')!
-      const wasInert = leaf.inert
+      const leaves = Array.from(viewport.querySelectorAll<HTMLElement>('.turn-leaf'))
+      const wasInert = leaves.map((leaf) => leaf.inert)
       try {
-        leaf.inert = false
+        leaves.forEach((leaf) => { leaf.inert = false })
         elements.forEach((element) => { element.style.pointerEvents = 'auto' })
         const box = ribbon.getBoundingClientRect()
         const hits = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
         const sheetIndex = hits.findIndex((element) => Boolean(element.closest('.turn-face')))
         return sheetIndex >= 0 && sheetIndex < hits.indexOf(ribbon)
       } finally {
-        leaf.inert = wasInert
+        leaves.forEach((leaf, index) => { leaf.inert = wasInert[index] })
         elements.forEach((element, index) => { element.style.pointerEvents = previous[index] })
       }
     })

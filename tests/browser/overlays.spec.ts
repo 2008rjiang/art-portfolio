@@ -4,6 +4,7 @@ import type { Artwork } from '../../src/data/artworks'
 import { artworks } from '../../src/data/artworks'
 import { spreads } from '../../src/data/bookLayout'
 import { collectionResults, defaultFilters } from '../../src/lib/collection'
+import { primaryArtworks } from '../../src/data/editorial'
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const bookPosition = (page: Page) => page.locator('.book-shell').getAttribute('data-position')
@@ -42,11 +43,11 @@ test('index entries are unique, filters derive from the data, and filtered detai
   await expect(page.locator('[data-index-artwork]')).toHaveCount(artworks.filter((artwork) => artwork.section === 'paintings').length)
   await dialog(page).getByRole('button', { name: 'Drawings', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(artworks.filter((artwork) => artwork.section === 'sketches').length)
-  await page.locator('[data-index-artwork="silver"]').click()
-  await expect(dialog(page).getByRole('heading', { name: 'Silver', exact: true })).toBeVisible()
+  const drawingOrder = collectionResults(artworks, { ...defaultFilters, section: 'sketches' })
+  await page.locator(`[data-index-artwork="${drawingOrder[0].id}"]`).click()
+  await expect(dialog(page).getByRole('heading', { name: drawingOrder[0].title, exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Previous artwork', exact: true })).toBeDisabled()
   const drawingCount = artworks.filter((artwork) => artwork.section === 'sketches').length
-  const drawingOrder = collectionResults(artworks, { ...defaultFilters, section: 'sketches' })
   await expect(page.locator('.artwork-navigation > span')).toHaveText(`01 / ${drawingCount}`)
   await dialog(page).getByRole('button', { name: 'Next artwork', exact: true }).click()
   await expect(dialog(page).getByRole('heading', { name: drawingOrder[1].title, exact: true })).toBeVisible()
@@ -55,7 +56,7 @@ test('index entries are unique, filters derive from the data, and filtered detai
   await page.keyboard.press('Escape')
   await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Drawings', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('[data-index-artwork="silver"]')).toBeFocused()
+  await expect(page.locator(`[data-index-artwork="${drawingOrder[0].id}"]`)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).not.toBeVisible()
   await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
@@ -96,7 +97,7 @@ test('book figures open the same viewer with section order and restore the activ
   await page.keyboard.press('Enter')
   await expect(dialog(page).getByRole('heading', { name: 'Fleeting eternity', exact: true })).toBeVisible()
   await expect(dialog(page).getByRole('button', { name: 'Previous artwork', exact: true })).toBeDisabled()
-  await expect(page.locator('.artwork-navigation > span')).toHaveText(`01 / ${artworks.filter((artwork) => artwork.section === 'paintings').length}`)
+  await expect(page.locator('.artwork-navigation > span')).toHaveText(`01 / ${String(primaryArtworks(artworks).filter((artwork) => artwork.section === 'paintings').length).padStart(2, '0')}`)
   await expect(page.locator('.artwork-metadata > div')).toHaveCount(2)
   await expect(page.locator('.artwork-metadata')).toContainText('Oil')
   await expect(page.locator('.artwork-metadata')).toContainText('2024')
@@ -262,7 +263,7 @@ test('unmounting an open modal releases the native dialog and document scroll lo
   await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
 })
 
-test('all imported images agree with their intrinsic dimensions and are reachable from fitted book pages', async ({ page }) => {
+test('primary images fit notebook pages and all 24 originals remain reachable through the gallery viewer', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const visited = new Set<string>()
@@ -284,7 +285,7 @@ test('all imported images agree with their intrinsic dimensions and are reachabl
     }
     if (index < spreads.length - 1) await page.getByRole('button', { name: 'Next page', exact: true }).click()
   }
-  expect([...visited].sort()).toEqual(artworks.map((artwork) => artwork.id).sort())
+  expect([...visited].sort()).toEqual(primaryArtworks(artworks).map((artwork) => artwork.id).sort())
   await openIndex(page)
   const ordered = collectionResults(artworks, defaultFilters)
   await page.locator(`[data-index-artwork="${ordered[0].id}"]`).click()
