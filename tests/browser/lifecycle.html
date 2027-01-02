@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Book lifecycle test fixture</title></head>
+  <body>
+    <div id="fixture"></div>
+    <script type="module">
+      import { createElement, StrictMode } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import App from '/src/App.tsx'
+      import '/src/styles.css'
+      const root = createRoot(document.getElementById('fixture'))
+      window.mountPortfolio = (mounted) => root.render(mounted ? createElement(StrictMode, null, createElement(App)) : null)
+      window.mountPortfolio(true)
+    </script>
+  </body>
+</html>

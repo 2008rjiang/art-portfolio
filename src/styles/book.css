@@ -1,0 +1,217 @@
+.book-frame {
+  position: relative;
+  padding: 13px 14px 17px;
+  border-radius: 28px 24px 25px 29px;
+  background: url('/textures/cloth.svg'), linear-gradient(90deg, #4d5832, #414b2d 48%, #26321c 50%, #4b5430 53%, #46502f);
+  border: 1px solid #78815b;
+  box-shadow: 0 15px 22px -9px #09120b8c, 0 3px 5px #08130c4d, inset 0 1px 0 #c4c59a24;
+}
+.book-frame::before { content: ''; position: absolute; inset: 8px 8px 11px; border: 1px dashed #b2ad7140; border-radius: 20px; pointer-events: none; }
+.book-pages { position: relative; aspect-ratio: 1.65; border-radius: 16px; box-shadow: 2px 3px 0 #d7c9ab, 4px 5px 0 #aca081, 6px 7px 0 #c6b895, 7px 9px 2px #51472e33; isolation: isolate; }
+.book-surface { position: absolute; inset: 0; z-index: 0; display: grid; grid-template-columns: 1fr 1fr; border-radius: inherit; overflow: clip; }
+.book-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  isolation: isolate;
+  overflow: clip;
+  background: url('/textures/paper.svg'), #f0e3cc;
+  color: #293120;
+  border: 1px solid #f8edd9;
+}
+.book-page::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; border-radius: inherit; }
+.page-left { border-radius: 17px 3px 1px 15px; }
+.page-right { border-radius: 3px 16px 17px 1px; }
+.page-left::after { background: linear-gradient(90deg, #8d6d4020, transparent 4%, transparent 89%, #755c2420 97%, #6d542652); box-shadow: inset 3px 0 #fff4, inset 6px 0 #b79c6630; }
+.page-right::after { background: linear-gradient(90deg, #6d54264d, #816d2c10 4%, transparent 10%, transparent 96%, #80603518); box-shadow: inset -3px 0 #fff4; }
+.book-binding { position: absolute; z-index: 8; top: 7%; bottom: 5%; left: calc(50% - 2px); width: 4px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.book-binding i { height: 5px; width: 6px; background: #decc9b; border-radius: 50%; border: 1px solid #98814f; box-shadow: 0 1px 1px #493a2b; }
+.book-ribbon { position: absolute; top: -9px; bottom: 10%; width: 6px; left: calc(50% + 5px); z-index: 10; pointer-events: none; border-radius: 6px; background: repeating-linear-gradient(85deg, #8e3c22 0 1px, #cc6a36 1px 3px, #ab4922 3px 5px); box-shadow: 1px 1px 2px #4a2b2250; }
+.book-ribbon::after { content: ''; position: absolute; bottom: -19px; left: -4px; width: 16px; height: 25px; background: repeating-linear-gradient(85deg, transparent 0 1px, #9f4927 1px 3px); clip-path: polygon(24% 0, 74% 0, 100% 100%, 0 100%); }
+.book-tabs { position: absolute; top: 8%; right: -37px; bottom: 8%; display: flex; flex-direction: column; gap: 14px; width: 51px; z-index: -1; container-type: size; }
+/* Four labels share the existing paper tabs. Fit text to their available height
+   so All Works stays on one line without changing the notebook's dimensions. */
+.book-tab { position: relative; writing-mode: vertical-rl; white-space: nowrap; border: 1px solid #cfbb92; border-radius: 0 15px 17px 0; background: url('/textures/paper.svg'), #e2d0ad; font-family: var(--serif); font-size: clamp(14px, min(1.9vw, 3.9cqh), 28px); font-weight: bold; flex: 1; width: 100%; min-height: 72px; display: flex; align-items: center; justify-content: center; padding-left: 8px; box-shadow: 4px 5px 5px #0b1b2038; transition: padding .15s, background-color .15s; }
+.book-tab:hover { background-color: #f2e3c4; padding-left: 15px; }
+.book-tab[aria-current] { background-color: #d5d5a9; }
+.book-tab:focus-visible { outline-color: #f3e5be; outline-offset: 3px; }
+.book-tab-root { display: none; }
+.book-tab-label { display: contents; }
+
+/* Reference 08: a short olive divider root tucked beneath the frame, carrying
+   a wider cream label. The foremost divider is the lowest (All Works) tab.
+   Keep the existing compact edge controls on phones. */
+@media (min-width: 761px) {
+  .book-tabs { left: calc(100% - 28px); right: auto; top: 9%; bottom: 9%; width: calc(var(--tab-reach) + 28px); justify-content: space-between; gap: 16px; }
+  .book-tab { --tab-step: 0px; --tab-paper: #efe3cd; --tab-root-color: #8d9871; --tab-thickness: 1px; --tab-radius: 9px; writing-mode: horizontal-tb; flex: 0 0 auto; height: clamp(60px, 12.5cqh, 82px); min-height: 60px; padding: 0; border: 0; border-radius: 0 var(--tab-radius) var(--tab-radius) 0; background: transparent; box-shadow: none; font-size: clamp(17px, 1.35vw, 20px); font-weight: 400; line-height: 1.2; translate: var(--tab-step) 0; transition: translate .18s ease; z-index: 1; }
+  .book-tab-1 { --tab-step: 2.5px; --tab-paper: #f0e5cf; --tab-root-color: #97a17b; z-index: 2; }
+  .book-tab-2 { --tab-step: 5px; --tab-paper: #ede3cc; --tab-root-color: #a2aa84; z-index: 3; }
+  .book-tab-3 { --tab-step: 7.5px; --tab-paper: #f2e8d3; --tab-root-color: #adb38c; --tab-thickness: 2px; z-index: 4; }
+  .book-tab-root { display: block; position: absolute; left: 0; top: 2px; bottom: 1px; width: 44px; border: 1px solid #8b92736b; border-right: 0; background: url('/textures/paper.svg'), linear-gradient(90deg, #77845e26, var(--tab-root-color)); }
+  .book-tab-root::after { content: ''; position: absolute; top: -1px; bottom: -1px; left: calc(26px - var(--tab-step)); width: 8px; background: linear-gradient(90deg, #26341b36, transparent); }
+  .book-tab-label { display: flex; position: absolute; inset: 0 0 0 40px; align-items: center; justify-content: center; padding: 8px 6px; border: 1px solid #c7b99b; border-radius: 0 var(--tab-radius) var(--tab-radius) 0; background: url('/textures/paper.svg'), var(--tab-paper); box-shadow: 0 var(--tab-thickness) 0 #b9ac8b66, 0 2px 3px #1420111f; }
+  .book-tab:hover { padding: 0; background: transparent; translate: calc(var(--tab-step) + 3px) -.5px; }
+  .book-tab:hover .book-tab-label { background-color: #f6eedc; }
+  .book-tab[aria-current] { background: transparent; }
+  .book-tab[aria-current] .book-tab-label { background-color: #dfe3cc; font-weight: 500; }
+  .book-tab:focus-visible { outline-offset: 5px; }
+}
+.paper-note { background: url('/textures/paper.svg'), #f8eedb; box-shadow: 1px 3px 4px #5e472638; border: 1px solid #fbf3df; }
+.kraft-paper { background: url('/textures/paper.svg'), #c5a271; border: 1px solid #d8bd91; box-shadow: 1px 2px 3px #57472230; }
+.graph-paper { background-color: #f0e7d3; background-image: url('/textures/paper.svg'), linear-gradient(#7793a044 1px, transparent 1px), linear-gradient(90deg, #7793a044 1px, transparent 1px); background-size: auto, 17px 17px, 17px 17px; }
+.handwritten { font-family: var(--hand); font-size: 4cqw; font-style: italic; line-height: 1.45; }
+.pencil-underline { display: block; width: 50%; height: 6px; background: var(--rust); clip-path: polygon(0 65%, 31% 18%, 62% 6%, 100% 42%, 94% 64%, 55% 42%, 22% 53%, 0 100%); }
+.tape { display: block; position: absolute; z-index: 4; width: 21%; height: 7%; background: url('/textures/paper.svg'), #d5bd889e; border: 1px solid #ddcb9c99; transform: rotate(-9deg); box-shadow: 0 1px 1px #58452621; clip-path: polygon(2% 0, 99% 4%, 98% 93%, 0 100%); }
+.tape-rust { background: url('/textures/paper.svg'), #b7522e; border-color: #a94828; }
+.paperclip { position: absolute; left: 20%; top: -9%; width: 4.8%; height: 26%; transform: rotate(-13deg); border: 2px solid #b3aa8c; border-radius: 15px; z-index: 5; box-shadow: 1px 1px 2px #48371c; }
+.paperclip::after { content: ''; position: absolute; inset: 1px 3px 4px 1px; border: 1px solid #f7edd2; border-radius: inherit; }
+.botanical-doodle { width: 100%; height: 100%; color: #48533e; opacity: .52; }
+
+/* Layered opening stationery; the content remains semantic HTML. */
+.welcome-composition, .collage-composition, .art-composition { position: relative; width: 100%; height: 100%; }
+.welcome-backing { position: absolute; top: 6%; left: 12%; width: 73%; height: 47%; transform: rotate(-5deg); }
+.tracing-sheet { position: absolute; top: 14%; left: 7%; width: 28%; height: 37%; padding: 3%; background: #faf1d9a0; transform: rotate(-8deg); border: 1px solid #fff4dc; }
+.identity-note { position: absolute; top: 8%; left: 22%; width: 68%; padding: 7% 4% 5%; transform: rotate(-2deg); text-align: center; }
+.identity-note::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 6px; background: #f8eedb; clip-path: polygon(0 0, 100% 0, 100% 45%, 96% 80%, 92% 30%, 88% 65%, 84% 40%, 80% 85%, 76% 40%, 72% 70%, 68% 20%, 64% 80%, 60% 35%, 56% 70%, 52% 45%, 48% 95%, 44% 35%, 40% 70%, 36% 50%, 32% 80%, 28% 40%, 24% 90%, 20% 50%, 16% 75%, 12% 30%, 8% 85%, 4% 55%, 0 95%); }
+.identity-note .tape { top: 5%; right: -4%; width: 29%; height: 10%; transform: rotate(13deg); }
+.identity-note h1 { font-family: var(--serif); font-size: 14.5cqw; font-weight: 700; line-height: .87; letter-spacing: -.7cqw; }
+.identity-note h1 > span { display: block; }
+.identity-tagline { font-size: 3.3cqw; line-height: 1.3; margin-top: 7%; }
+.identity-note .pencil-underline { width: 48%; margin: 3% 0 0 auto; }
+.welcome-note { position: absolute; top: 51%; left: 26%; width: 60%; padding: 3% 4%; transform: rotate(3deg); }
+.welcome-introduction { font-size: max(12px, 2.6cqw); line-height: 1.5; }
+.welcome-greeting { display: block; font-size: 3.5cqw; text-align: right; margin-top: 3%; color: #6c634b; }
+
+/* A real button protrudes above a decorative, shallow curved pocket front.
+   The front occupies only the blank lower portion, never the visible label. */
+.about-pocket { position: absolute; left: 9%; bottom: 4%; width: 70%; height: 24%; isolation: isolate; transform: rotate(-1deg); }
+.pocket-back { position: absolute; left: -2%; right: -2%; top: 35%; bottom: 0; background: url('/textures/paper.svg'), #97966f; border: 1px solid #b3ad83; border-radius: 44% 44% 6px 6px / 12% 12% 6px 6px; box-shadow: 1px 3px 5px #57432640; }
+.about-card { position: absolute; z-index: 1; left: 5%; bottom: 22%; width: 90%; height: 95%; padding: 6% 7%; display: flex; flex-direction: column; justify-content: flex-start; text-align: left; background-image: url('/textures/paper.svg'), repeating-linear-gradient(transparent 0 21px, #8e9a9e45 21px 22px); background-color: #f8eedb; transform: translateY(0); transition: transform .2s, box-shadow .2s; }
+.about-card::before { content: ''; position: absolute; left: 0; right: 0; top: 15%; border-top: 1px solid #b9674e70; }
+.about-card strong { display: block; font-family: var(--serif); font-size: max(18px, 4.5cqw); font-weight: 600; }
+.about-card > span:last-child { display: block; margin-top: 8px; font-size: max(11px, 2.3cqw); line-height: 1.45; }
+.about-index-tab { position: absolute; right: -1px; top: -18px; height: 20px; padding: 5px 13px 0; background: url('/textures/paper.svg'), #f8eedb; border: 1px solid #fbf3df; border-bottom: 0; border-radius: 10px 10px 0 0; color: #80523b; font-size: max(9px, 1.8cqw); letter-spacing: 1px; }
+.about-card:hover, .about-card:focus-visible { transform: translateY(-9px); box-shadow: 1px 5px 8px #58452d45; }
+.bio-pocket-front { position: absolute; left: -2%; bottom: 0; width: 104%; height: 42%; z-index: 2; pointer-events: none; filter: drop-shadow(0 -1px 1px #584a2e60); }
+.bio-pocket-front path { fill: #aaa57e; stroke: #bfb48f; stroke-width: 1.5; }
+.bio-pocket-front { background: url('/textures/grain.svg'); }
+.cat-doodle { position: absolute; z-index: 3; width: 25%; height: 25%; bottom: 2%; right: 1%; color: #4d523c; pointer-events: none; }
+
+/* Keep the original three-work collage and its distinct overlapping papers. */
+.collage-graph { position: absolute; inset: 5% 8% 24% 16%; transform: rotate(.8deg); border: 1px solid #faf0d9; box-shadow: 1px 2px 3px #68523733; }
+.collage-tracing { position: absolute; left: 5%; top: 6%; width: 30%; height: 37%; background: #f7f0df65; padding: 3%; transform: rotate(5deg); border: 1px solid #fff4d990; }
+.collage-green { position: absolute; bottom: 9%; left: 10%; width: 28%; height: 31%; background: url('/textures/paper.svg'), #929570; transform: rotate(5deg); }
+.artwork { position: relative; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-rows: auto auto; align-content: center; }
+.artwork-preview { grid-template-rows: auto; }
+.artwork-mat { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.artwork-open { position: relative; display: block; flex: none; padding: 3px; border: 1px solid #fffae9; background: url('/textures/paper.svg'), #f8edd7; box-shadow: 1px 2px 4px #5d4b3633; touch-action: pan-y pinch-zoom; }
+.artwork img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.artwork figcaption { padding: 5px 1px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
+.artwork-title { font-family: var(--serif); font-size: max(13px, 2.7cqw); font-weight: 600; }
+.artwork-meta { font-size: max(10px, 1.7cqw); color: #655d49; }
+.taped .artwork-open::before { content: ''; position: absolute; z-index: 2; top: -6px; left: 38%; width: 22%; height: 11px; background: url('/textures/paper.svg'), #d6bd87b5; border: 1px solid #e2cca2a8; transform: rotate(-9deg); pointer-events: none; }
+.collage-feature { position: absolute; top: 6%; left: 22%; width: 70%; height: 50%; transform: rotate(-1.5deg); padding: 2.4%; }
+.collage-portrait { position: absolute; left: 6%; bottom: 12%; width: 36%; height: 30%; transform: rotate(-4deg); padding: 2%; z-index: 2; }
+.collage-small { position: absolute; right: 7%; bottom: 15%; width: 46%; height: 26%; transform: rotate(2deg); padding: 1.7%; z-index: 2; }
+.collage-note { position: absolute; bottom: 4%; right: 11%; text-align: center; font-size: 3.65cqw; transform: rotate(-5deg); }
+.rust-star { position: absolute; font-family: var(--hand); font-size: 7cqw; color: var(--rust); top: 5%; right: -20%; transform: rotate(15deg); }
+
+/* The three new portraits keep their complete proportions within the same
+   journal collage. Only these desktop artwork frames change position/size. */
+@media (min-width: 761px) {
+  .collage-feature { left: 8%; top: 5%; width: 50%; height: 77%; }
+  .collage-portrait { left: auto; right: 3%; top: 6%; bottom: auto; width: 33%; height: 36%; }
+  .collage-small { right: 3%; bottom: 19%; width: 33%; height: 38%; }
+}
+/* Fit the replacement leading artwork above the existing phone collage's two
+   lower frames; the phone page layout and frame positions remain intact. */
+.reading-single .collage-feature { height: 42%; }
+
+/* Composition is in the reading plan. Compact headers leave most of the paper
+   to the art; asymmetric groups follow the actual portrait/landscape shapes. */
+.page-heading { position: absolute; top: 3%; left: 6%; right: 7%; height: 7%; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #8e896845; padding-bottom: 1%; }
+.page-heading h2 { font-family: var(--serif); font-size: clamp(26px, 4.5cqw, 32px); line-height: 1.1; font-weight: 600; }
+.page-years { margin-left: auto; font-size: 14px; line-height: 1.4; color: #5c5b46; }
+.eyebrow { display: block; margin-top: 3px; font-size: 1.5cqw; letter-spacing: 1px; }
+.pencil-doodle { width: 15%; margin-left: auto; color: #626044; }
+.composed-artworks { position: absolute; top: 13%; bottom: 4%; left: 6%; right: 7%; display: grid; min-height: 0; gap: 18px; }
+.page-left .composed-artworks { right: 8%; }
+.page-right .composed-artworks { left: 8%; }
+.composition-stack .composed-artworks { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.composition-portraits .composed-artworks { grid-template-columns: var(--art-columns, 1fr 1fr); align-items: center; gap: 20px; }
+/* Desktop comparisons retain the phone's individual artwork pages. Caption
+   room and a shared image baseline replace the previous arbitrary staggering. */
+.reading-spread .studies-composition .composed-artworks { top: 11.5%; gap: 16px; }
+.reading-spread .composition-portraits .artwork figcaption,
+.reading-spread .composition-portrait-landscape .artwork figcaption { min-height: 72px; }
+.reading-spread .composition-portrait-landscape .composed-artworks { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; }
+.reading-spread .composition-portrait-landscape .artwork { height: 82%; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.reading-spread .composition-portrait-landscape .artwork-mat { align-self: end; }
+.art-composition .artwork-title { font-size: clamp(16px, 3cqw, 19px); line-height: 1.25; font-weight: 500; }
+.art-composition .artwork-meta { font-size: 14px; line-height: 1.4; }
+.margin-note { position: absolute; bottom: 1%; right: 8%; font-size: 3cqw; }
+
+/* Only the moving sheet is clipped. The ribbon lives outside this viewport,
+   above stationary paper (0), below moving paper (20); binding stays at 30. */
+.book-frame { touch-action: pan-y pinch-zoom; }
+.book-binding { z-index: 30; }
+.book-turn-viewport { position: absolute; inset: 0; border-radius: inherit; overflow: clip; perspective: 2400px; z-index: 20; pointer-events: none; }
+.turn-leaf { position: absolute; top: 0; height: 100%; width: 50%; z-index: 1; transform-style: preserve-3d; pointer-events: none; will-change: transform; }
+.turn-forward { left: 50%; transform-origin: left center; }
+.turn-backward { left: 0; transform-origin: right center; }
+.turn-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: clip; contain: paint; }
+.turn-front { transform: translateZ(.5px); }
+.turn-back { transform: rotateY(180deg) translateZ(.5px); }
+.turn-shading { position: absolute; inset: 0; z-index: 10; opacity: 0; background: linear-gradient(90deg, #51402922, #291d12c0 80%, #20160a); pointer-events: none; }
+.turn-back .turn-shading { background: linear-gradient(90deg, #20160a, #51402944 50%, transparent); }
+.paper-verso { width: 100%; height: 100%; background: url('/textures/paper.svg'), #f0e3cc; }
+.reading-single .turn-leaf { width: 100%; left: 0; transform-origin: left center; }
+
+@media (max-width: 760px) {
+  .book-frame { padding: 9px 10px 13px; border-radius: 16px 13px 15px 16px; }
+  .book-frame::before { inset: 5px 5px 7px; border-radius: 12px; }
+  .book-pages { aspect-ratio: .58; border-radius: 9px; box-shadow: 2px 2px #d2bf9c, 4px 4px #a18d6a, 5px 6px #dcc9a5; }
+  .book-surface { grid-template-columns: 1fr; }
+  .book-page { border-radius: 9px 7px 10px 9px; }
+  .page-left::after { background: linear-gradient(90deg, #80683728, transparent 5%, transparent 97%, #80603510); }
+  .book-binding { display: none; }
+  .book-ribbon { left: 3px; width: 3px; top: -3px; bottom: 10%; }
+  .book-ribbon::after { left: -2px; width: 7px; height: 15px; bottom: -12px; }
+  .book-tabs { width: 35px; right: -27px; gap: 8px; }
+  .book-tab { font-size: 16px; min-height: 72px; border-radius: 0 10px 12px 0; padding-left: 4px; }
+  .book-tab:hover { padding-left: 4px; }
+  .welcome-backing { top: 6%; left: 10%; width: 77%; height: 42%; }
+  .identity-note { top: 8%; left: 19%; width: 72%; padding-top: 9%; }
+  .identity-note h1 { font-size: 18cqw; line-height: .87; }
+  .identity-tagline { font-size: max(12px, 3.8cqw); }
+  .welcome-note { top: 48%; left: 23%; width: 66%; padding: 4%; }
+  .welcome-introduction { font-size: max(12px, 3.5cqw); }
+  .welcome-greeting { font-size: 4.5cqw; }
+  .about-pocket { left: 8%; width: 79%; height: 24%; bottom: 4%; }
+  .about-card { padding: 6%; }
+  .about-card strong { font-size: max(18px, 5.5cqw); }
+  .about-card > span:last-child { font-size: max(11px, 3.3cqw); }
+  .about-index-tab { font-size: 9px; }
+  .collage-feature { width: 76%; left: 17%; top: 8%; }
+  .collage-portrait { width: 44%; bottom: 17%; left: 5%; }
+  .collage-small { bottom: 23%; width: 45%; right: 4%; }
+  .collage-note { font-size: 4.6cqw; bottom: 6%; right: 16%; }
+  .page-heading { top: 4%; height: 8%; }
+  .page-heading h2 { font-size: clamp(26px, 7cqw, 30px); }
+  .page-years { font-size: 13px; }
+  .eyebrow { font-size: max(9px, 2.3cqw); letter-spacing: .5px; }
+  .pencil-doodle { width: 19%; }
+  .composed-artworks, .page-left .composed-artworks, .page-right .composed-artworks { top: 16%; bottom: 5%; left: 7%; right: 6%; }
+  .art-composition .artwork-title { font-size: max(16px, 4.8cqw); }
+  .art-composition .artwork-meta { font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .identity-note { top: 6%; padding-top: 7%; }
+  .identity-note h1 { font-size: 17cqw; }
+  .welcome-note { top: 46%; padding: 3% 4%; }
+  .welcome-greeting { display: none; }
+  .about-pocket { height: 25%; bottom: 3%; }
+  .about-card > span:last-child { margin-top: 6px; }
+}
