@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=24.0.0"
+    "node": "24.x"
   },
   "scripts": {
     "assets:prepare": "node scripts/prepare-art.mjs",
@@ -12,12 +12,15 @@
     "dev": "vite --host 127.0.0.1",
     "prebuild": "npm run assets:prepare",
     "build": "tsc -b && vite build",
+    "postbuild": "node --experimental-strip-types scripts/prepare-production.ts && npm run check:production",
+    "check:production": "node --experimental-strip-types scripts/check-production.ts",
     "preview": "vite preview --host 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
-    "test": "node --experimental-strip-types --test tests/bookState.test.ts tests/bookGestures.test.ts tests/collection.test.ts tests/overlayState.test.ts tests/artworkHistory.test.ts tests/imageFit.test.ts tests/assets.test.mjs",
+    "test": "node --experimental-strip-types --test tests/bookState.test.ts tests/bookGestures.test.ts tests/collection.test.ts tests/overlayState.test.ts tests/artworkHistory.test.ts tests/imageFit.test.ts tests/siteMetadata.test.ts tests/assets.test.mjs",
     "pretest:browser": "npm run assets:prepare",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:production": "npm run build && playwright test --config playwright.production.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

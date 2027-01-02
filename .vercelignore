@@ -1,0 +1,22 @@
+# Local runtimes, dependencies, credentials, reports and reference material.
+# Keep public/art/ (including _display), src/generated/ and scripts/ for builds.
+.git/
+.vercel/
+.tools/
+.codex/
+.agents/
+.aws/
+.vscode/
+.idea/
+node_modules/
+dist/
+.env
+.env.*
+*.local.*
+*.tsbuildinfo
+test-results/
+playwright-report/
+docs/
+tests/
+originals/
+AGENTS.md

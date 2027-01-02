@@ -22,6 +22,28 @@ npm.cmd run dev
 
 The portable runtime is only a local convenience; `.tools/` is not part of the project or a fresh clone.
 
+## Vercel production deployment
+
+Import this repository into a **personal Vercel Hobby project using the Git integration**, with the repository root as Root Directory. Use a **private personal repository** if camera originals should remain private. `vercel.json` selects Vite, `npm ci`, `npm run build`, and the `dist` output directory. `package.json` pins Node **24.x**, matching the validated portable runtime's major version. No server, paid service, runtime secret or routing dependency is required. Only `dist/` is publicly served; the source repository, tests, documentation, portable tools and local environment files are not web content.
+
+The current destination and artwork links are query parameters on `/`: `/?view=paintings`, `/?view=sketches`, `/?view=all-works`, `/?view=bio`, and `/?view=all-works&artwork=balance`. They all request the same root HTML file, so they need **no catch-all rewrite**. Existing History API behavior is unchanged. The Vercel configuration targets a root deployment; an arbitrary server path such as `/portfolio/` would need a separately configured hosting base/fallback.
+
+Keep **all originals, `public/art/_display/`, `src/generated/art-assets.json`, and both preparation scripts in Git**. Vercel builds on Linux and reuses the checksum-validated JPEG cache; it cannot run the Windows HEIC decoder. Prepare new/changed HEICs locally before publishing a later revision. The generated outputs and repository originals remain full resolution and unchanged. The existing HEIC camera files contain GPS metadata; `postbuild` verifies their display JPEGs and excludes only the HEIC source copies from `dist`, leaving the already metadata-free display images and native JPEG intact. This protects the published website, not a separately public Git repository. All browser artwork paths still resolve through the existing manifest.
+
+The current production output is about **168 MB**, with no single asset larger than 11 MB; source assets are about **219 MB**. Use Git import: Vercel documents a **100 MB source-upload limit for Hobby CLI deployments**. Do not remove/compress artwork to fit that CLI workflow. See [Vercel's upload limits](https://vercel.com/docs/limits#static-file-uploads) and [Git deployment documentation](https://vercel.com/docs/git). Free-plan traffic limits still apply.
+
+The existing notebook SVG favicon is retained. The title, description, Open Graph and Twitter card tags are written into HTML at build time, so sharing crawlers do not need JavaScript. Edit the description/preview path/alt text in `site.sharing` in `src/data/site.ts`; the title uses the existing name/tagline. `public/social-preview.jpg` is a 1440×900 screenshot of the unchanged homepage. On Vercel, image/page URLs use `VERCEL_PROJECT_PRODUCTION_URL` (falling back to `VERCEL_URL`). Leave automatic system environment variables enabled, or optionally configure `SITE_URL` as the public HTTPS site URL to override it. Local builds without a domain use a relative preview URL and omit `og:url`, rather than inventing a production address. The static sharing card is shared across all tab/artwork links.
+
+Production verification:
+
+```sh
+npm run test:production
+```
+
+This builds, excludes camera originals, audits exact-case asset paths/unchanged browser copies/metadata/output contents, then runs Chrome against **Vite's production preview on port 4173**. The exclusion/audit also runs automatically after every `npm run build`, including Vercel builds. Checks include the existing destination/history tests plus production metadata, asset-serving, complete gallery image decoding, viewer/filter return, page-turn/progress, pocket/contact and phone behavior. `npm run check:production` can rerun the file audit on an existing build. Fonts use the existing system stacks (no remote font requests). There are currently no configured process images, award photos, portrait or résumé; the audit checks those local paths when provided. `.vercelignore` excludes local development/private material from CLI source uploads; it does not remove the assets/scripts needed to build.
+
+Readiness is verified locally, including the portable-cache path used on non-Windows hosts. No live Vercel deployment, custom domain, social-platform cache preview or physical-device test has been performed. After importing, check the five destinations and one artwork URL on the assigned domain. Deployment itself remains a separate action.
+
 ## HEIC display preparation
 
 `npm run dev` and `npm run build` first run `npm run assets:prepare`. It scans `public/` for HEIC/HEIF sources, case-insensitively, and uses Windows WIC's installed **Microsoft HEIF Decoder** to produce full-resolution, quality-100 JPEG display copies. This decoder was exercised against all 23 current HEIC originals in this workspace. It applies EXIF orientation, converts embedded source color profiles to sRGB, and embeds the output profile. No artwork is resized, cropped, or optimized; originals stay unchanged. JPEG/PNG/WebP sources pass through unchanged.
