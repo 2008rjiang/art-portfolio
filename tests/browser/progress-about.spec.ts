@@ -81,7 +81,7 @@ test('medium/year/order controls affect only collection details and preserve boo
   await expect(medium).toHaveValue('oil')
   await expect(year).toHaveValue('2023')
   await expect(order).toHaveValue('oldest')
-  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(medium).toHaveValue('all')
   expect(await medium.locator('option').allTextContents()).toEqual(['All', ...collectionMedia(artworks, 'sketches').map((medium) => medium.label)])
   await expect(year).toHaveValue('2023')

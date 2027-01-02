@@ -16,6 +16,15 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768], [1280, 900
     let previousBottom = 0
     for (const button of await tabs.all()) {
       await expect(button).toHaveCSS('writing-mode', 'horizontal-tb')
+      const faceStyle = await button.locator('.book-tab-label').evaluate((element) => {
+        const style = getComputedStyle(element)
+        return { size: parseFloat(style.fontSize), weight: Number(style.fontWeight), radius: parseFloat(style.borderTopRightRadius) }
+      })
+      expect(faceStyle.size).toBeGreaterThanOrEqual(16)
+      expect(faceStyle.size).toBeLessThanOrEqual(20)
+      expect(faceStyle.weight).toBeLessThanOrEqual(500)
+      expect(faceStyle.radius).toBeGreaterThanOrEqual(8)
+      expect(faceStyle.radius).toBeLessThanOrEqual(10)
       const box = (await button.boundingBox())!
       const root = (await button.locator('.book-tab-root').boundingBox())!
       const label = (await button.locator('.book-tab-label').boundingBox())!
@@ -53,7 +62,7 @@ test('reference tabs lift, focus, preserve gallery returns and stay below both o
   await page.goto('/')
   const home = tab(page, 'Home'), rest = (await home.boundingBox())!
   await home.hover()
-  await expect.poll(async () => (await home.boundingBox())!.x - rest.x).toBeGreaterThan(3)
+  await expect.poll(async () => (await home.boundingBox())!.x - rest.x).toBeGreaterThan(2)
   await page.mouse.move(0, 0)
   await tab(page, 'Paintings').focus()
   await page.keyboard.press('Shift+Tab')

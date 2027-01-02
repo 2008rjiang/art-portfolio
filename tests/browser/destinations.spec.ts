@@ -138,7 +138,7 @@ test('nested collection details retain filtered order, scroll, focus and book an
   const length = await page.evaluate(() => history.length)
   await tab(page, 'All Works').click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
   await page.getByRole('combobox', { name: 'Medium', exact: true }).selectOption('pencil')
   await page.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2020')
   await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption('oldest')

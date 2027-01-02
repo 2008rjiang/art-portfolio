@@ -128,7 +128,7 @@ for (const width of [1440, 1024, 390, 320]) {
     await page.goto('/')
     await page.getByRole('button', { name: 'All Works', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    for (const section of ['All', 'Paintings', 'Drawings', 'Filtered']) {
+    for (const section of ['All', 'Paintings', 'Sketches', 'Filtered']) {
       if (section === 'Filtered') {
         await dialog.getByRole('button', { name: 'All', exact: true }).click()
         await dialog.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2024')

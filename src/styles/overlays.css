@@ -85,6 +85,34 @@
 .about-portrait { display: block; width: min(180px, 50%); height: auto; margin-bottom: 24px; border: 5px solid #fff5df; }
 .about-contact { display: flex; flex-wrap: wrap; gap: 16px 22px; align-items: center; margin-top: 28px; padding-top: 22px; border-top: 1px solid #8d886b; overflow-wrap: anywhere; }
 .about-contact a { max-width: 100%; }
+/* One compact control system for the desktop gallery. Keep the existing
+   phone controls and all native select behavior. */
+@media (min-width: 761px) {
+  .collection-panel { --collection-control-height: 36px; --collection-control-radius: 4px; --collection-control-border: #8d896f; --collection-control-paper: #f8eedb; --collection-control-hover: #fff7e5; }
+  .collection-panel .collection-filters button,
+  .collection-panel .collection-select select,
+  .collection-panel .reset-filters,
+  .collection-panel .overlay-header .paper-control { height: var(--collection-control-height); min-height: var(--collection-control-height); border: 1px solid var(--collection-control-border); border-radius: var(--collection-control-radius); background: var(--collection-control-paper); color: var(--ink); padding: 0 10px; font: inherit; font-size: 14px; line-height: 20px; box-shadow: none; vertical-align: middle; }
+  .collection-panel .collection-filters { gap: 6px; }
+  .collection-panel .collection-filters button,
+  .collection-panel .reset-filters,
+  .collection-panel .overlay-header .paper-control { display: inline-flex; align-items: center; justify-content: center; }
+  .collection-panel .collection-select select { padding-inline: 8px; }
+  .collection-panel .overlay-header .paper-control { gap: 6px; }
+  .collection-panel .collection-selects { gap: 8px 10px; }
+  .collection-panel .collection-select { gap: 6px; }
+  .collection-panel .reset-filters { background: transparent; padding-inline: 8px; text-decoration: none; }
+  .collection-panel .collection-filters button:hover,
+  .collection-panel .collection-select select:hover,
+  .collection-panel .reset-filters:hover,
+  .collection-panel .overlay-header .paper-control:hover { background-color: var(--collection-control-hover); }
+  .collection-panel .collection-filters button[aria-pressed="true"] { background: #5f6c49; border-color: #5f6c49; color: #fff5df; }
+  .collection-panel .collection-filters button[aria-pressed="true"]::after { display: none; }
+  .collection-panel .collection-filters button:focus-visible,
+  .collection-panel .collection-select select:focus-visible,
+  .collection-panel .reset-filters:focus-visible,
+  .collection-panel .overlay-header .paper-control:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+}
 @media (max-width: 1100px) and (min-width: 761px) {
   .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

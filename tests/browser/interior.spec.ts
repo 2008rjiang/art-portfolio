@@ -92,7 +92,7 @@ test('featured remainder is chronological and filtered details preserve collecti
   expect(await ids()).toEqual([...featuredArtworkIds, ...remaining.map((artwork) => artwork.id)])
   await expect(entries).toHaveCount(24)
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
   await dialog.getByRole('combobox', { name: 'Medium', exact: true }).selectOption('pencil')
   const expected = collectionResults(artworks, { ...defaultFilters, section: 'sketches', medium: 'pencil' })
   expect(await ids()).toEqual(expected.map((artwork) => artwork.id))

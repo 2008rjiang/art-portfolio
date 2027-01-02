@@ -75,7 +75,7 @@ test('secondary gallery URLs survive refresh and Back/Forward with exact filters
   const counter = await page.locator('.page-counter').textContent()
   await page.getByRole('button', { name: 'All Works', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
   await page.getByRole('combobox', { name: 'Medium', exact: true }).selectOption('pencil')
   await page.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2020')
   await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption('oldest')

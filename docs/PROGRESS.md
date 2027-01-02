@@ -1,6 +1,26 @@
 # Project progress
 
-## Current stage — reference 08 desktop divider tabs
+## Current stage — visual finish and consistent Sketches naming
+
+Polished only the tab/cover materials, shared visible section name and desktop gallery controls. Artwork records, originals/display assets, profile/contact/résumé content, homepage/interior compositions, gallery grid, routing/history and engine/progress logic are preserved. No dependency, commit, push or deployment was added.
+
+- `styles/book.css` keeps the horizontal divider construction and hit areas while reducing desktop labels to the existing serif at a lighter 400 weight (500 current), about 18–20 px at ordinary sizes. Outer corners are 9 px. Face colors/texture now sit closer to the notebook paper; 1–2 px edges and a narrow soft shadow at the frame replace raised perimeter bevels. A 2.5 px step (7.5 px overall) makes All Works' foremost divider depth a little clearer. Roots overlap the faces and stay tucked beneath the frame, with unchanged protrusion/layout apart from the restrained depth step. Hover remains a small outward lift; focus and reduced-motion behavior remain.
+- Cover styling now has one quieter edge, a soft lower contact shadow and a restrained top highlight, replacing the two bright inset rings. Stitching, cloth texture, rounded corners, gutter, bookmark and layered page depth remain. Page-edge colors are less contrasty. These authorized outline changes also appear on Home and phones without moving content.
+- `data/sections.ts` now supplies **Sketches** for the existing `sketches` key. `BookTabs.tsx` consumes that same label source. Interior headings, gallery filters, viewer categories, progress descriptions and accessibility announcements therefore agree. Artwork titles, descriptions, ordinary descriptive uses of drawing, stored IDs/keys and supported URLs/route behavior were not changed.
+- `styles/overlays.css` scopes a shared control system to the desktop gallery: 36 px heights, 1 px borders, 4 px corners, aligned text and consistent gaps. Native selects/keyboard behavior remain. Reset filters is a quiet bordered button, with no underline; selected section controls use readable green/cream contrast, and all controls retain a strong 3 px focus outline. Gallery markup, header structure, filtering/sorting/reset logic, image/card rules and viewer/Bio controls were not edited. Phone controls retain their original styling and placement.
+- Before/after Chrome snapshots at **1440, 1024, 800, 390 and 320 px** confirm **identical homepage geometry**, including book, stationery, pocket and artwork frames. All **120 gallery card rectangles** have identical dimensions/relative grid positions, and both phone gallery control sets match exactly in bounds, font, padding, borders and shadows. The taller desktop controls use their header space; card composition and masonry spacing remain unchanged. Comparison data/captures are retained in ignored `.tools/visual-finish-before*` / `.tools/visual-finish-after*`.
+
+Validation:
+
+- Lint, standalone typecheck, production build and all **38 unit/asset tests passed**. Asset preparation reused all 23 display copies with 0 conversions; real decoder/orientation/cache checks remain covered.
+- All **108 headless Chrome browser checks passed in the final full run**. Four new checks verify compact aligned native controls, keyboard reset/focus/filter behavior at 1440/1024/800, and consistent Sketches labels across notebook/progress/announcements/gallery/viewer. Existing divider checks now also verify the lighter label weight, 8–10 px corners and smaller typography. The full regression includes URLs/history/direct links, filtered viewer order, zoom, overlay close/focus returns, root/label stability during turns, bookmark depth, progress, resizing, phone gestures, image loading/failures and lifecycle cleanup.
+- A separate before/after Chrome comparison passed exact equality for the five homepage snapshots, all 120 gallery card rectangles and both phone control snapshots. This confirms preserved composition/grid/mobile geometry independently of the new appearance checks. Gallery markup and card/grid CSS rules were not changed.
+- Manually inspected the desktop Home finish, gallery controls at 1440 and 1024, the Sketches spread, and the phone gallery. These are screenshot inspections, separate from automated assertions. The desktop control rows align, paper tabs/rim are quieter, section naming agrees and phone controls retain their prior appearance. Before/after captures remain in ignored `.tools/visual-finish-before/` and `.tools/visual-finish-after/`; browser captures are in ignored `test-results/`. Physical devices, Safari/Firefox and screen-reader sessions were not tested.
+- Git confirms protected artwork/profile data, homepage/interior components, gallery markup, routing/engine/progress logic, image files and conversion scripts are unchanged. `git diff --check` passed. Changes remain unstaged, uncommitted and unpushed.
+
+Review the local preview on Home, the Sketches section and All Works at normal/narrow desktop widths. Suggested commit after review: `style: refine notebook finish and gallery controls`.
+
+## Previous stage — reference 08 desktop divider tabs
 
 Applied Rachel's updated preference for reference `08-tags.png`, superseding the preceding choice to retain the vertical desktop styling. The four destinations and their working URL/history behavior are preserved.
 

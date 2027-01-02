@@ -73,7 +73,7 @@ test('gallery featured default and mixed-media filtering remain independent of b
   await dialog.getByRole('button', { name: 'Back to All Works', exact: false }).click()
   await expect(dialog.getByRole('combobox', { name: 'Medium', exact: true })).toHaveValue('mixed media')
   await expect(entries.first()).toBeFocused()
-  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(dialog.getByRole('combobox', { name: 'Medium', exact: true })).toHaveValue('all')
   await dialog.getByRole('button', { name: 'Reset filters', exact: true }).click()
   expect(await ids()).toEqual(featured)
