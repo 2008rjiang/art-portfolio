@@ -23,31 +23,39 @@ async function finish(page: Page) {
   await expect(page.locator('#book-pages')).toHaveAttribute('data-turning', 'false')
 }
 
-for (const [width, height] of [[1440, 900], [1366, 768], [390, 844], [320, 740]]) {
+for (const [width, height] of [[1440, 900], [1366, 768], [800, 900], [390, 844], [320, 740]]) {
   test(`Home shares the notebook tabs with usable geometry and keyboard focus at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     const tabs = page.getByRole('navigation', { name: 'Notebook sections' })
-    await expect(tabs.getByRole('button')).toHaveText(['Home', 'Paintings', 'Drawings'])
-    await expect(page.locator('.top-navigation').getByRole('button')).toHaveText(['All works'])
+    await expect(tabs.getByRole('button')).toHaveText(['Home', 'Paintings', 'Sketches', 'All Works'])
+    await expect(page.locator('.desk-header button')).toHaveCount(0)
     await expect(tabs.getByRole('button', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
     let previousBottom = 0
     for (const tab of await tabs.getByRole('button').all()) {
-      await expect(tab).toHaveCSS('writing-mode', 'vertical-rl')
+      await expect(tab).toHaveCSS('writing-mode', width > 760 ? 'horizontal-tb' : 'vertical-rl')
       await expect(tab).toBeInViewport()
       const box = (await tab.boundingBox())!
       expect(box.y).toBeGreaterThan(previousBottom)
       expect(box.width).toBeGreaterThanOrEqual(32)
-      expect(box.height).toBeGreaterThanOrEqual(96)
+      expect(box.height).toBeGreaterThanOrEqual(width > 760 ? 60 : 72)
+      const label = await tab.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element.querySelector('.book-tab-label')!)
+        const rect = range.getBoundingClientRect()
+        return { width: rect.width, height: rect.height }
+      })
+      expect(label.width).toBeLessThanOrEqual(box.width - 4)
+      expect(label.height).toBeLessThanOrEqual(box.height - 4)
       expect(await tab.evaluate((element) => {
         const rect = element.getBoundingClientRect()
-        return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element
+        return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
       })).toBeTruthy()
       previousBottom = box.y + box.height
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    await tabs.getByRole('button', { name: 'Drawings', exact: true }).click()
+    await tabs.getByRole('button', { name: 'Sketches', exact: true }).click()
     await expect(position(page)).toHaveAttribute('data-position', firstDrawing)
     const home = tabs.getByRole('button', { name: 'Home', exact: true })
     await tabs.getByRole('button', { name: 'Paintings', exact: true }).focus()
@@ -67,7 +75,7 @@ test('section jumps fan real consecutive sheets in both directions and confirm o
   await page.goto('/')
   const ribbon = await page.locator('.book-ribbon').boundingBox()
   const tabs = await page.locator('.book-tabs').boundingBox()
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(page.locator('.turn-leaf')).toHaveCount(drawingIndex)
   await expect(page.locator('#book-pages')).toHaveAttribute('data-turn-distance', String(drawingIndex))
   const pairs = await page.locator('.turn-leaf').evaluateAll((leaves) => leaves.map((leaf) => [
@@ -123,14 +131,14 @@ test('arrows keep one sheet while progress and keyboard jumps show the crossed d
 test('multiple sheets cancel together for overlays and resizing; phone jumps stay bounded and honor reduced motion', async ({ page }) => {
   await pauseTurns(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(page.locator('.turn-leaf')).toHaveCount(drawingIndex)
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(page.locator('.turn-leaf')).toHaveCount(drawingIndex)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.turn-leaf')).toHaveCount(0)

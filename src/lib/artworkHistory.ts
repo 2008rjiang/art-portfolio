@@ -1,14 +1,15 @@
 import { artworks } from '../data/artworks.ts'
 import { pages } from '../data/bookLayout.ts'
-import { primaryArtworks } from '../data/editorial.ts'
+import { featuredArtworkIds, primaryArtworks } from '../data/editorial.ts'
 import { collectionResults, defaultFilters, sectionOrder } from './collection.ts'
 import type { CollectionContext, OverlayState } from './overlayState.ts'
 
 export const historyNamespace = '__rachelPortfolio'
+export type Destination = 'home' | 'paintings' | 'sketches' | 'all-works' | 'bio'
 export type ReturnFocus = { kind: 'artwork'; id: string } | { kind: 'collection' | 'about' }
 export type PortfolioEntry = {
   version: 1; key: string; position: string; overlay: OverlayState
-  focus?: ReturnFocus; returnKey?: string
+  focus?: ReturnFocus; returnKey?: string; overlayReturnKey?: string
 }
 const artworkIds = new Set(artworks.map((artwork) => artwork.id))
 const primaryIds = new Set(primaryArtworks(artworks).map((artwork) => artwork.id))
@@ -37,6 +38,7 @@ function storedEntry(state: unknown): PortfolioEntry | null {
   if (!['closed', 'about', 'collection', 'detail'].includes(String(overlay.view))) return null
   if (candidate.focus !== undefined && !(record(candidate.focus) && (candidate.focus.kind === 'about' || candidate.focus.kind === 'collection' || candidate.focus.kind === 'artwork' && typeof candidate.focus.id === 'string' && artworkIds.has(candidate.focus.id)))) return null
   if (candidate.returnKey !== undefined && typeof candidate.returnKey !== 'string') return null
+  if (candidate.overlayReturnKey !== undefined && typeof candidate.overlayReturnKey !== 'string') return null
   return candidate as PortfolioEntry
 }
 
@@ -47,30 +49,57 @@ export function artworkUrl(href: string, artworkId?: string) {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
+export function bookDestination(position: string) {
+  return pages.find((page) => page.id === position)?.section ?? 'home'
+}
+
+export function entryDestination(entry: Pick<PortfolioEntry, 'position' | 'overlay'>): Destination {
+  if (entry.overlay.view === 'about') return 'bio'
+  if (entry.overlay.view === 'collection' || entry.overlay.view === 'detail' && entry.overlay.returnTo.view === 'collection') return 'all-works'
+  return bookDestination(entry.position)
+}
+
+/** Change only owned parameters; the actual pathname retains the host's base.
+ * Explicit view=home distinguishes shared featured-viewer links from legacy
+ * artwork-only links, which keep their original primary-section semantics. */
+export function portfolioUrl(href: string, entry: Pick<PortfolioEntry, 'position' | 'overlay'>) {
+  const url = new URL(href), destination = entryDestination(entry)
+  if (destination === 'home' && entry.overlay.view !== 'detail') url.searchParams.delete('view')
+  else url.searchParams.set('view', destination)
+  return artworkUrl(url.href, entry.overlay.view === 'detail' ? entry.overlay.artworkId : undefined)
+}
+
 /** Direct links have a local close destination without inserting a fake Back
  * entry. Internally opened links retain their serialized origin across refresh. */
 export function readPortfolioEntry(href: string, state: unknown, key: string, restoringHistory = false): PortfolioEntry {
   const url = new URL(href), id = url.searchParams.get('artwork')
+  const view = url.searchParams.get('view')
+  const home: PortfolioEntry = { version: 1, key, position: 'welcome', overlay: { view: 'closed' } }
+  if (view !== null && !['home', 'paintings', 'sketches', 'all-works', 'bio'].includes(view)) return home
   const stored = storedEntry(state)
-  if (id && artworkIds.has(id)) {
-    if (stored?.overlay.view === 'detail' && stored.overlay.artworkId === id) return stored
-    const primary = primaryIds.has(id)
+  const matches = stored !== null && (view === null || entryDestination(stored) === view)
+  if (id && artworkIds.has(id) && view !== 'bio') {
+    if (matches && stored.overlay.view === 'detail' && stored.overlay.artworkId === id) return stored
+    const primary = primaryIds.has(id), featured = view === 'home' && (featuredArtworkIds as readonly string[]).includes(id)
+    const collection = view === 'all-works' || !primary
     return {
-      version: 1, key, position: primary ? id : 'welcome',
-      focus: primary ? { kind: 'artwork', id } : { kind: 'collection' },
+      version: 1, key, position: collection || featured ? 'welcome' : id,
+      focus: collection ? { kind: 'collection' } : { kind: 'artwork', id },
       overlay: {
         view: 'detail', artworkId: id,
-        order: primary ? sectionOrder(artworks, id) : collectionResults(artworks, defaultFilters).map((artwork) => artwork.id),
-        returnTo: primary ? { view: 'book' } : { view: 'collection', context: { filters: { ...defaultFilters }, scrollTop: 0, focusArtworkId: id, revealArtwork: true } },
+        order: collection ? collectionResults(artworks, defaultFilters).map((artwork) => artwork.id) : featured ? featuredArtworkIds : sectionOrder(artworks, id),
+        returnTo: collection ? { view: 'collection', context: { filters: { ...defaultFilters }, scrollTop: 0, focusArtworkId: id, revealArtwork: true } } : { view: 'book' },
       },
     }
   }
-  if (!url.searchParams.has('artwork') && stored && stored.overlay.view !== 'detail') {
-    // A plain reload/remount starts with closed overlays. A real Back/Forward
-    // restores the exact gallery/About context represented by that entry.
-    return restoringHistory ? stored : { ...stored, overlay: { view: 'closed' }, returnKey: undefined }
+  if (!url.searchParams.has('artwork') && matches && stored.overlay.view !== 'detail') {
+    if (view !== null || restoringHistory || stored.overlay.view === 'closed') return stored
+    // Migrate old entries whose overlay was never represented in the URL.
+    return { ...stored, overlay: { view: 'closed' }, returnKey: undefined, overlayReturnKey: undefined }
   }
-  return { version: 1, key, position: 'welcome', overlay: { view: 'closed' } }
+  if (view === 'bio') return { ...home, overlay: { view: 'about' }, focus: { kind: 'about' } }
+  if (view === 'all-works') return { ...home, overlay: { view: 'collection', context: { filters: { ...defaultFilters }, scrollTop: 0 } }, focus: { kind: 'collection' } }
+  return { ...home, position: pages.find((page) => page.section === (view ?? 'home'))?.id ?? home.position }
 }
 
 export function baseBeforeDetail(entry: PortfolioEntry, detail: Extract<OverlayState, { view: 'detail' }>): PortfolioEntry {

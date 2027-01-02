@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { artworkUrl, baseBeforeDetail, historyNamespace, readPortfolioEntry } from '../src/lib/artworkHistory.ts'
+import { artworkUrl, baseBeforeDetail, entryDestination, historyNamespace, portfolioUrl, readPortfolioEntry } from '../src/lib/artworkHistory.ts'
+import { pages } from '../src/data/bookLayout.ts'
+import { featuredArtworkIds } from '../src/data/editorial.ts'
 import { overlayReducer } from '../src/lib/overlayState.ts'
 import { defaultFilters } from '../src/lib/collection.ts'
 
@@ -54,4 +56,49 @@ test('malformed or stale history cannot select missing notebook anchors or inval
   assert.equal(entry.position, 'balance')
   assert.equal(entry.key, 'fresh')
   assert.equal(entry.overlay.view, 'detail')
+})
+
+test('all five destinations resolve from the reading plan and normalize only owned URL parameters', () => {
+  for (const view of ['home', 'paintings', 'sketches', 'all-works', 'bio'] as const) {
+    const href = `https://portfolio.test/portfolio/?ref=cv&view=${view}#notebook`
+    const entry = readPortfolioEntry(href, null, view)
+    assert.equal(entryDestination(entry), view)
+    assert.equal(entry.returnKey, undefined)
+    assert.equal(entry.overlayReturnKey, undefined)
+    assert.equal(entry.position, pages.find((page) => page.section === (view === 'all-works' || view === 'bio' ? 'home' : view))!.id)
+    const normalized = new URL(portfolioUrl(href, entry), href)
+    assert.equal(normalized.pathname, '/portfolio/')
+    assert.equal(normalized.searchParams.get('ref'), 'cv')
+    assert.equal(normalized.hash, '#notebook')
+    assert.equal(normalized.searchParams.get('view'), view === 'home' ? null : view)
+  }
+  const invalid = readPortfolioEntry('https://portfolio.test/?view=bogus&artwork=balance', null, 'invalid')
+  assert.equal(invalid.position, 'welcome')
+  assert.equal(portfolioUrl('https://portfolio.test/?view=bogus&artwork=balance&ref=cv', invalid), '/?ref=cv')
+})
+
+test('explicit gallery and homepage artwork contexts coexist with legacy primary and secondary links', () => {
+  const gallery = readPortfolioEntry('https://portfolio.test/?view=all-works&artwork=balance', null, 'gallery')
+  assert.equal(gallery.position, 'welcome')
+  if (gallery.overlay.view !== 'detail') assert.fail('Missing detail')
+  assert.equal(gallery.overlay.returnTo.view, 'collection')
+  assert.equal(gallery.overlay.order.length, 24)
+  const featured = readPortfolioEntry('https://portfolio.test/?view=home&artwork=balance', null, 'featured')
+  assert.equal(featured.position, 'welcome')
+  if (featured.overlay.view !== 'detail') assert.fail('Missing featured detail')
+  assert.deepEqual(featured.overlay.order, featuredArtworkIds)
+  assert.equal(readPortfolioEntry('https://portfolio.test/?artwork=balance', null, 'legacy').position, 'balance')
+})
+
+test('refresh restores destination snapshots only when they match the requested view', () => {
+  const entry = readPortfolioEntry('https://portfolio.test/?view=all-works', null, 'gallery')
+  entry.position = 'the-color-of-laughter'
+  entry.overlayReturnKey = 'notebook'
+  if (entry.overlay.view !== 'collection') assert.fail('Missing collection')
+  entry.overlay.context = { filters: { ...defaultFilters, section: 'sketches', order: 'oldest' }, scrollTop: 374 }
+  assert.deepEqual(readPortfolioEntry('https://portfolio.test/?view=all-works', { [historyNamespace]: entry }, 'reload'), entry)
+  const changed = readPortfolioEntry('https://portfolio.test/?view=bio', { [historyNamespace]: entry }, 'different')
+  assert.equal(changed.overlay.view, 'about')
+  assert.equal(changed.position, 'welcome')
+  assert.equal(changed.overlayReturnKey, undefined)
 })

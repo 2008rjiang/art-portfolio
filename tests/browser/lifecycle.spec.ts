@@ -54,7 +54,7 @@ test('StrictMode mounts, repeated remounts and mid-turn unmount release owned re
   await page.goto('/tests/browser/lifecycle.html')
   for (let index = 0; index < 3; index++) {
     await expect.poll(() => page.evaluate(() => window.engineProbe())).toEqual({ bookListeners: 5, keyboardListeners: 1, observers: 1, activeAnimations: 0 })
-    await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+    await page.getByRole('button', { name: 'Sketches', exact: true }).click()
     await expect(page.locator('.turn-leaf').first()).toBeAttached()
     await page.locator('.book-turn-viewport').evaluate((viewport) => viewport.getAnimations({ subtree: true }).forEach((animation) => animation.pause()))
     await page.evaluate(() => window.mountPortfolio(false))

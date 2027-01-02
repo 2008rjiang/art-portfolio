@@ -16,7 +16,7 @@ test('every public artwork surface uses a decodable display asset with no direct
   const bookImages = page.locator('.book-surface .asset-image')
   await expect(bookImages).toHaveCount(3)
   for (const image of await bookImages.all()) await expect(image).toHaveAttribute('data-image-state', 'loaded')
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   await expect(page.locator('[data-index-artwork]')).toHaveCount(artworks.length)
   for (const artwork of artworks) {
     const card = page.locator(`[data-index-artwork="${artwork.id}"]`)
@@ -52,7 +52,7 @@ test('a failed artwork stays identifiable across surfaces and viewer navigation 
   await expect(page.locator('.artwork-title').first()).toHaveText(featured.title)
   const anchor = await page.locator('.book-shell').getAttribute('data-position')
   const progress = await page.locator('.page-counter').textContent()
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   const origin = page.locator('[data-index-artwork="fleeting-eternity"]')
   await expect(origin.locator('.asset-image')).toHaveAttribute('data-image-state', 'error')
   await origin.click()

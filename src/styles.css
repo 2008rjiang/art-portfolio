@@ -71,7 +71,7 @@ figure, p, h1, h2 { margin: 0; }
 /* Frame is 30px wider / 32px taller than its 1.65-ratio paper area.
    The stage already excludes the header, controls and footer. Leave 12px of
    vertical breathing room and reserve horizontal space for tabs + shadows. */
-.book-shell { width: min(1240px, calc(100cqw - 76px), calc((100cqh - 44px) * 1.65 + 30px)); position: relative; isolation: isolate; margin-right: 22px; }
+.book-shell { --tab-reach: clamp(112px, 11vw, 160px); --tab-space: calc(var(--tab-reach) + 20px); width: min(1240px, calc(100cqw - var(--tab-space)), calc((100cqh - 44px) * 1.65 + 30px)); position: relative; isolation: isolate; margin-right: var(--tab-space); }
 .reading-controls { min-height: 72px; display: grid; grid-template-columns: auto minmax(0, auto) auto; align-content: center; align-items: center; justify-content: center; column-gap: 18px; color: var(--cream); }
 .arrow-button { background: #16241928; color: var(--cream); border: 1px solid #e7ddbd; border-radius: 4px; min-width: 45px; min-height: 36px; font-family: var(--serif); font-size: 26px; line-height: 1; box-shadow: 0 2px 4px #0002; transition: background .15s, translate .15s; }
 .arrow-button:hover:not(:disabled) { background: #f2e7d01a; translate: 0 -2px; }
@@ -91,6 +91,10 @@ figure, p, h1, h2 { margin: 0; }
 .desk-footer { display: flex; gap: 15px; justify-content: space-between; padding: 0 0 16px; color: #dedcc3; font-size: 9px; letter-spacing: 1.2px; }
 .desk-footer > :first-child { opacity: .65; }
 
+/* Use surrounding desk space before reducing the notebook at narrower widths. */
+@media (max-width: 1500px) and (min-width: 1001px) {
+  .desk-scene { padding: 0 18px; }
+}
 @media (max-width: 1000px) and (min-width: 761px) {
   .desk-scene { padding: 0 15px; }
 }

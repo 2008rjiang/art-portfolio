@@ -1,14 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { artworkUrl, baseBeforeDetail, historyNamespace, readPortfolioEntry } from '../lib/artworkHistory'
+import { baseBeforeDetail, bookDestination, historyNamespace, portfolioUrl, readPortfolioEntry } from '../lib/artworkHistory'
 import type { PortfolioEntry, ReturnFocus } from '../lib/artworkHistory'
 import { overlayReducer } from '../lib/overlayState'
-import type { OverlayAction, OverlayState } from '../lib/overlayState'
+import type { OverlayAction } from '../lib/overlayState'
 
 function writeEntry(entry: PortfolioEntry, method: 'pushState' | 'replaceState') {
   const existing = window.history.state
   window.history[method]({ ...(typeof existing === 'object' && existing !== null ? existing : {}), [historyNamespace]: entry }, '',
-    artworkUrl(window.location.href, entry.overlay.view === 'detail' ? entry.overlay.artworkId : undefined))
+    portfolioUrl(window.location.href, entry))
 }
 
 function focusTarget(target?: ReturnFocus): HTMLElement | null {
@@ -18,8 +18,8 @@ function focusTarget(target?: ReturnFocus): HTMLElement | null {
   return document.getElementById('book-pages')
 }
 
-/** One UI snapshot per history entry. Opening details pushes once; stepping
- * replaces that entry. The existing overlay reducer still owns transitions. */
+/** Destination changes push; page/collection refinements and viewer steps
+ * replace. The existing overlay reducer still owns content transitions. */
 const entryKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 export function useArtworkHistory(returnFocusRef: RefObject<HTMLElement | null>, cancelTurn: () => void) {
@@ -27,7 +27,7 @@ export function useArtworkHistory(returnFocusRef: RefObject<HTMLElement | null>,
   const current = useRef(entry)
   const currentUrl = useRef(window.location.href)
   const pendingBack = useRef(false)
-  const pendingDestination = useRef<{ overlay: OverlayState; focus?: ReturnFocus } | null>(null)
+  const pendingDestination = useRef<Pick<PortfolioEntry, 'position' | 'overlay' | 'focus' | 'overlayReturnKey'> | null>(null)
   const commit = useCallback((next: PortfolioEntry, method?: 'pushState' | 'replaceState') => {
     current.current = next
     returnFocusRef.current = focusTarget(next.focus)
@@ -61,6 +61,7 @@ export function useArtworkHistory(returnFocusRef: RefObject<HTMLElement | null>,
   const dispatch = useCallback((action: OverlayAction, focus?: ReturnFocus) => {
     if (pendingBack.current) return
     const previous = current.current
+    if (action.type === 'about' && previous.overlay.view === 'about' || action.type === 'collection' && previous.overlay.view === 'collection') return
     const overlay = overlayReducer(previous.overlay, action)
     if (overlay === previous.overlay) return
     const next = { ...previous, overlay, focus: focus ?? previous.focus }
@@ -68,17 +69,25 @@ export function useArtworkHistory(returnFocusRef: RefObject<HTMLElement | null>,
       const base = baseBeforeDetail(next, overlay)
       writeEntry(base, 'replaceState')
       commit({ ...next, key: entryKey(), returnKey: base.key }, 'pushState')
-    } else if (previous.overlay.view === 'detail' && overlay.view !== 'detail') {
-      if (previous.returnKey && window.history.length > 1 && !(action.type === 'back-to-book' && previous.overlay.returnTo.view === 'collection')) {
+    } else if (action.type === 'about' || action.type === 'collection') {
+      writeEntry({ ...previous, focus: next.focus }, 'replaceState')
+      commit({ ...next, key: entryKey(), returnKey: undefined, overlayReturnKey: previous.overlay.view === 'closed' ? previous.key : previous.overlayReturnKey }, 'pushState')
+    } else if (previous.overlay.view !== 'closed' && (overlay.view === 'closed' || previous.overlay.view === 'detail' && overlay.view === 'collection')) {
+      const returnKey = previous.overlay.view === 'detail' ? previous.returnKey : previous.overlayReturnKey
+      const destination = { position: previous.position, overlay, focus: previous.focus, overlayReturnKey: overlay.view === 'closed' ? undefined : previous.overlayReturnKey }
+      if (returnKey && window.history.length > 1 && !(action.type === 'back-to-book' && previous.overlay.view === 'detail' && previous.overlay.returnTo.view === 'collection')) {
         pendingBack.current = true
-        pendingDestination.current = { overlay, focus: previous.focus }
+        pendingDestination.current = destination
         window.history.back()
-      } else commit({ ...next, returnKey: undefined }, 'replaceState')
+      } else commit({ ...next, ...destination, returnKey: undefined }, 'replaceState')
     } else commit(next, 'replaceState')
   }, [commit])
 
   const setPosition = useCallback((position: string) => {
-    if (current.current.position !== position) commit({ ...current.current, position }, 'replaceState')
+    const previous = current.current
+    if (pendingBack.current || previous.position === position) return
+    const changesSection = bookDestination(previous.position) !== bookDestination(position)
+    commit({ ...previous, position, key: changesSection ? entryKey() : previous.key }, changesSection ? 'pushState' : 'replaceState')
   }, [commit])
 
   return { position: entry.position, overlay: entry.overlay, dispatch, setPosition }

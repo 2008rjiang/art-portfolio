@@ -28,7 +28,7 @@ for (const [width, height] of [[1920, 920], [1440, 900], [1366, 768], [390, 844]
   test(`book, tabs and navigation fit ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    for (const section of ['Home', 'Paintings', 'Drawings']) {
+    for (const section of ['Home', 'Paintings', 'Sketches']) {
       await page.getByRole('button', { name: section, exact: true }).click()
       await settled(page)
       const size = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth, overflow: getComputedStyle(document.body).overflow }))
@@ -100,13 +100,13 @@ test('busy navigation drops repeated keyboard and section requests without a que
   await freeze(page)
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('End')
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await page.getByRole('button', { name: 'Home', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', 'welcome')
   await finish(page)
   await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', firstDrawing)
 })
 
@@ -178,7 +178,7 @@ test('reduced motion is immediate, including a preference change during a turn',
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await settled(page)
   await expect(position(page)).toHaveAttribute('data-position', 'fleeting-eternity')
-  await page.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('button', { name: 'Sketches', exact: true }).click()
   await expect(position(page)).toHaveAttribute('data-position', firstDrawing)
   await expect(page.locator('.turn-leaf')).toHaveCount(0)
   await page.getByRole('button', { name: 'Home', exact: true }).click()

@@ -45,10 +45,11 @@ Keep the manifest and generated JPEGs together when reviewing/committing or movi
 | `src/styles/book.css` | Book materials, page layouts, paper layers, artwork placement, and phone page styling |
 | `src/components/book/BookPage.tsx` | Opening composition and reusable page content |
 | `src/components/book/BookEngine.tsx` | Sheet turns, front/back pairing, animation confirmation/cancellation, and input listeners |
+| `src/components/book/BookTabs.tsx` | Four semantic navigation controls and separate decorative divider roots/labels |
 | `src/lib/bookGestures.ts` | Wheel-burst normalization/gating and swipe intent thresholds |
 | `src/components/overlays/` | One modal host for About, collection/filter panel, and shared detail/zoom viewer |
 | `src/lib/collection.ts`, `src/lib/overlayState.ts` | Stable filtered ordering and overlay/context transitions |
-| `src/lib/artworkHistory.ts`, `src/hooks/useArtworkHistory.ts` | Artwork query URLs, validated history snapshots, return destinations, and confirmed notebook position |
+| `src/lib/artworkHistory.ts`, `src/hooks/useArtworkHistory.ts` | Destination/artwork query URLs, validated history snapshots, overlay return entries, and confirmed notebook position |
 | `src/styles/overlays.css` | Cream-paper index/viewer composition based on references D and E |
 | `src/components/DisplayImage.tsx`, `src/lib/displayAsset.ts`, `src/styles/images.css` | Shared prepared-source resolution, loading/failure states, and unchanged surface geometry |
 | `scripts/prepare-art.mjs`, `scripts/convert-heic.ps1` | Cached full-resolution HEIC preparation with Windows decoding/color management |
@@ -71,7 +72,9 @@ The state/gesture/asset tests use Node’s built-in test runner. Real decoder/or
 
 ## Prototype scope
 
-Three protruding notebook tabs—Home, Paintings and Drawings—share the paper styling, subtle active color and visible keyboard focus. Home returns to the opening spread; All works remains in the header. Previous/next buttons and Arrow Left/Right, Home and End keys work. The original layered name card, clip/tape, graph-paper note, handwriting, and three-artwork collage are retained. A ruled About Rachel card protrudes from a curved olive paper pocket, with the cat on its front; hover/keyboard focus lifts the button. The two large numbered section cards remain removed. Keyboard page shortcuts ignore focused controls, contact content, modifiers, and selected text. The hint reads “Scroll sideways or use the arrows.” The All works button opens an internal overlay and has no external-link arrow.
+Four protruding notebook tabs appear in order: **Home, Paintings, Sketches, All Works**. Desktop tabs follow reference 08's divider construction: horizontal cream labels, softly rounded outer corners, and short olive attachment roots tucked beneath the book. A restrained depth step places the lowest All Works divider foremost. Hover lifts the paper slightly; active paper color, visible keyboard focus and reduced motion remain. Phones retain the compact vertical controls. Home returns to the opening spread; Sketches maps to the existing `sketches` section, whose interior/gallery label remains Drawings. All Works opens the gallery and replaces the former header button; it never becomes a notebook page or changes progress counts. Bio remains on the About Rachel pocket, with no fifth tab.
+
+The scene reserves the complete tab footprint and uses surrounding desk space first. Book dimensions are unchanged at 1920×920, 1440×900 and 1366×768; narrower desktop windows scale the book as needed to keep all labels and focus outlines visible. The phone book position/dimensions remain unchanged. Previous/next buttons and Arrow Left/Right, Home and End keys work. The original layered name card, clip/tape, graph-paper note, handwriting, and three-artwork collage are retained. A ruled About Rachel card protrudes from a curved olive paper pocket, with the cat on its front; hover/keyboard focus lifts the button. The two large numbered section cards remain removed. Keyboard page shortcuts ignore focused controls, contact content, modifiers, and selected text. The hint reads “Scroll sideways or use the arrows.”
 
 The book currently has **6 desktop spreads / 14 phone pages**, derived from the primary reading plan. `src/data/editorial.ts` selects all works dated **after 2022**, plus the exact IDs `balance`, `masquerade`, `abstract-acrylic-1`, `sisters`, and `sketch-study-2`. The similarly named second abstract and other sketch studies are excluded from the notebook, while remaining available in All works. See `docs/PROGRESS.md` for both complete lists.
 
@@ -91,7 +94,21 @@ All works opens one vertically scrollable paper panel above the book, with a com
 
 Book artwork figures and collection entries open the same viewer. It shows a fully fitted image, its unchanged title, and only available metadata/notes/process images. A narrow information column gives images more space when only basic metadata is available; existing notes/process material get a wider scrollable information area. Mounting is restrained and metadata remains readable. Previous/next stops at the ends of the filtered/sorted gallery order when opened from All works, the selected chronological section when opened from an interior page, or the three configured featured works when opened from the homepage. Collection changes never rebuild/reorder the notebook or change its reading position/progress. Zoom ranges from fitted size to 3×, with native scrolling, zoom-out and Fit image controls. A new artwork starts fitted again.
 
-Artwork links use **`?artwork=<stable-id>`**, for example `/?artwork=balance` or `/?artwork=sketch-portrait-study`. Native History API snapshots preserve the confirmed notebook anchor and originating gallery filters/order/scroll/focus across refresh and Back/Forward. Opening details adds one entry; viewer steps replace it. Close, Escape and the visible Back action restore the originating context. Direct primary links close to that work's notebook spread; direct secondary links close to All works with the target revealed and focused. Direct-link dismissal replaces the URL without adding a synthetic history entry. Invalid IDs return to the opening book and remove the invalid artwork parameter. Other query parameters and hashes are retained. No router dependency or server route rewrite was added.
+Destination links are relative to the existing deployment base:
+
+| Destination | URL |
+| --- | --- |
+| Home | `/` |
+| Paintings | `/?view=paintings` |
+| Sketches | `/?view=sketches` |
+| All Works | `/?view=all-works` |
+| Bio | `/?view=bio` |
+
+The existing History API layer handles these links without a routing dependency. Section entry points come from the current imported reading plan; direct loads/refreshes initialize at their destination without page-turn sequences. Direct gallery/Bio links use the opening spread behind the dialog. Links retain the actual current pathname (for example `/portfolio/`), other supported query parameters and hashes. No host name, base path or server rewrite was added. Unknown views normalize to Home.
+
+Confirmed navigation across notebook sections pushes a destination entry; moves within the same section replace its current snapshot. Opening All Works/Bio pushes an overlay entry and saves the underlying notebook anchor and opener. Active-destination clicks add no duplicate entries. Back/Forward restores existing entries without pushing. Refresh preserves a matching saved section/overlay context. Close/Escape from an internally opened overlay returns to its originating notebook position/focus; closing a direct overlay link replaces its URL with a local Home destination rather than sending the visitor away. All Works stays active during gallery/details and restores the underlying notebook tab on dismissal.
+
+Artwork links still support **`?artwork=<stable-id>`**. Legacy primary links such as `/?artwork=balance` retain primary-section navigation and return to the matching notebook spread; secondary links return to a revealed/focused All works entry. New gallery links combine parameters, for example `/?view=all-works&artwork=balance`, and navigate the saved filtered/sorted results, or all works with default filters when copied into a fresh tab. Homepage viewer links use `?view=home&artwork=balance` to preserve the configured three-work sequence; closing restores `/`. Interior links use their section view plus the artwork ID. Opening details adds one entry; previous/next replaces it. Gallery and detail entries preserve their separate return destinations, filters, order, artwork-return scroll and focus across refresh and Back/Forward. Invalid artwork IDs are removed while a valid requested destination stays usable. Direct-link dismissal stays in the app, and zoom resets when changing artwork as before.
 
 No photographic corrections were applied: Sketch Portrait Study and Bust Sketch / Bust Sketch(2) / Bust Sketch(3) have uncertain paper boundaries, edge writing or overlapping clips. Cropping/straightening could remove intentional content. Originals, display derivatives and their color management remain unchanged; details are recorded in `docs/PROGRESS.md`.
 

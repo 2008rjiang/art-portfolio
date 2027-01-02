@@ -9,7 +9,7 @@ import { primaryArtworks } from '../../src/data/editorial'
 const dialog = (page: Page) => page.getByRole('dialog')
 const bookPosition = (page: Page) => page.locator('.book-shell').getAttribute('data-position')
 async function openIndex(page: Page) {
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   await expect(dialog(page)).toBeVisible()
   await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
 }
@@ -59,7 +59,7 @@ test('index entries are unique, filters derive from the data, and filtered detai
   await expect(page.locator(`[data-index-artwork="${drawingOrder[0].id}"]`)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).not.toBeVisible()
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'All Works', exact: true })).toBeFocused()
 })
 
 test('index details restore filters, the exact scroll offset, entry focus and book position', async ({ page }) => {
@@ -145,7 +145,7 @@ test('zoom and fit work, preserve proportions, allow scrolling, and reset for th
   await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Back to book', exact: false }).click()
   await expect(dialog(page)).not.toBeVisible()
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'All Works', exact: true })).toBeFocused()
 })
 
 test('an overlay cancels an unfinished turn and pauses book keyboard and wheel navigation', async ({ page }) => {
@@ -203,7 +203,7 @@ test('one dialog traps focus and each return action matches its destination', as
   await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'Back to book', exact: false }).click()
   await expect(dialog(page)).not.toBeVisible()
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'All Works', exact: true })).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
 })
 
@@ -258,9 +258,9 @@ test('unmounting an open modal releases the native dialog and document scroll lo
   await expect(page.locator('dialog')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
   await page.evaluate(() => window.mountPortfolio(true))
-  await openIndex(page)
+  await expect(dialog(page).getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'All Works', exact: true })).toBeFocused()
 })
 
 test('primary images fit notebook pages and all 24 originals remain reachable through the gallery viewer', async ({ page }) => {

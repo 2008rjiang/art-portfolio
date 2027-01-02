@@ -85,7 +85,7 @@ test('featured remainder is chronological and filtered details preserve collecti
   await page.getByRole('group', { name: 'Notebook spreads' }).getByRole('button').nth(3).click()
   const anchor = await page.locator('.book-shell').getAttribute('data-position')
   const progress = await page.locator('.page-counter').textContent()
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   const entries = page.locator('[data-index-artwork]')
   const ids = () => entries.evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.indexArtwork))
   const remaining = chronologicalArtworks(artworks.filter((artwork) => !(featuredArtworkIds as readonly string[]).includes(artwork.id)))

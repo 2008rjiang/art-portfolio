@@ -1,0 +1,263 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { artworks } from '../../src/data/artworks'
+import { pages, spreads } from '../../src/data/bookLayout'
+import { featuredArtworkIds } from '../../src/data/editorial'
+
+const param = (page: Page, name = 'view') => new URL(page.url()).searchParams.get(name)
+const tab = (page: Page, name: string) => page.locator('.book-tabs').getByRole('button', { name, exact: true })
+const position = (page: Page) => page.locator('.book-shell')
+const first = (section: 'home' | 'paintings' | 'sketches') => pages.find((page) => page.section === section)!.id
+const expectedView = (name: string) => name === 'Home' ? null : name === 'All Works' ? 'all-works' : name.toLowerCase()
+
+for (const [view, label] of [['home', 'Home'], ['paintings', 'Paintings'], ['sketches', 'Sketches'], ['all-works', 'All Works'], ['bio', 'Bio']] as const) {
+  test(`${label} loads and refreshes directly without page turns and direct overlays close locally`, async ({ page }) => {
+    const url = view === 'home' ? '/?ref=resume#notebook' : `/?view=${view}&ref=resume#notebook`
+    await page.goto(url)
+    const check = async () => {
+      expect(param(page)).toBe(view === 'home' ? null : view)
+      await expect(page.locator('.turn-leaf')).toHaveCount(0)
+      await expect(position(page)).toHaveAttribute('data-position', first(view === 'paintings' || view === 'sketches' ? view : 'home'))
+      if (view === 'bio' || view === 'all-works') {
+        await expect(page.getByRole('dialog')).toHaveAccessibleName(view === 'bio' ? 'Rachel Jiang' : 'All works')
+        if (view === 'all-works') await expect(page.locator('.book-tab[aria-current]')).toHaveText('All Works')
+      } else {
+        await expect(page.getByRole('dialog')).not.toBeVisible()
+        await expect(tab(page, label)).toHaveAttribute('aria-current', 'page')
+      }
+    }
+    await check()
+    await page.reload()
+    await check()
+    expect(param(page, 'ref')).toBe('resume')
+    expect(new URL(page.url()).hash).toBe('#notebook')
+    if (view === 'bio' || view === 'all-works') {
+      const length = await page.evaluate(() => history.length)
+      await page.getByRole('button', { name: view === 'bio' ? 'Close About' : 'Back to book', exact: view === 'bio' }).click()
+      await expect(page.getByRole('dialog')).not.toBeVisible()
+      await expect(view === 'bio' ? page.locator('.about-card') : tab(page, 'All Works')).toBeFocused()
+      expect(param(page)).toBeNull()
+      expect(await page.evaluate(() => history.length)).toBe(length)
+      await page.goto(url)
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).not.toBeVisible()
+      expect(param(page)).toBeNull()
+    }
+  })
+}
+
+test('section controls push once, ignore the active destination and restore Back/Forward without new entries', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?ref=cv')
+  const length = await page.evaluate(() => history.length)
+  await expect(page.locator('.book-tab')).toHaveText(['Home', 'Paintings', 'Sketches', 'All Works'])
+  for (const [index, name] of ['Paintings', 'Sketches', 'Home'].entries()) {
+    await tab(page, name).click()
+    await expect.poll(() => param(page)).toBe(expectedView(name))
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
+    expect(await page.evaluate(() => history.length)).toBe(length + index + 1)
+    await tab(page, name).click()
+    expect(await page.evaluate(() => history.length)).toBe(length + index + 1)
+  }
+  const total = await page.evaluate(() => history.length)
+  for (const name of ['Sketches', 'Paintings', 'Home']) {
+    await page.goBack()
+    await expect.poll(() => param(page)).toBe(expectedView(name))
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page')
+    expect(await page.evaluate(() => history.length)).toBe(total)
+    await expect(page.locator('.turn-leaf')).toHaveCount(0)
+  }
+  for (const name of ['Paintings', 'Sketches', 'Home']) {
+    await page.goForward()
+    await expect.poll(() => param(page)).toBe(expectedView(name))
+  }
+  expect(param(page, 'ref')).toBe('cv')
+})
+
+test('All Works preserves the notebook spread across refresh, Back/Forward and both close actions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('group', { name: 'Notebook spreads' }).getByRole('button').nth(2).click()
+  const anchor = await position(page).getAttribute('data-position')
+  const counter = await page.locator('.page-counter').textContent()
+  const length = await page.evaluate(() => history.length)
+  await tab(page, 'All Works').focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => param(page)).toBe('all-works')
+  expect(await page.evaluate(() => history.length)).toBe(length + 1)
+  await page.locator('[data-all-works-trigger]').evaluate((element) => (element as HTMLButtonElement).click())
+  expect(await page.evaluate(() => history.length)).toBe(length + 1)
+  await page.reload()
+  await expect(position(page)).toHaveAttribute('data-position', anchor!)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(tab(page, 'All Works')).toBeFocused()
+  expect(param(page)).toBe('paintings')
+  await page.goForward()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tab(page, 'All Works')).toBeFocused()
+  await expect(position(page)).toHaveAttribute('data-position', anchor!)
+  await expect(page.locator('.page-counter')).toHaveText(counter!)
+  await page.goForward()
+  await page.getByRole('button', { name: 'Back to book', exact: false }).click()
+  await expect(tab(page, 'All Works')).toBeFocused()
+  await expect(tab(page, 'Paintings')).toHaveAttribute('aria-current', 'page')
+  expect(param(page)).toBe('paintings')
+})
+
+test('the About pocket owns Bio URLs, preserves its origin and restores focus for Back, Close and Escape', async ({ page }) => {
+  await page.goto('/?ref=bio')
+  const pocket = page.locator('.about-card')
+  const length = await page.evaluate(() => history.length)
+  await pocket.click()
+  await expect.poll(() => param(page)).toBe('bio')
+  expect(await page.evaluate(() => history.length)).toBe(length + 1)
+  await page.reload()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Rachel Jiang')
+  await page.goBack()
+  await expect(pocket).toBeFocused()
+  expect(param(page)).toBeNull()
+  await page.goForward()
+  await page.getByRole('button', { name: 'Close About', exact: true }).click()
+  await expect(pocket).toBeFocused()
+  await page.goForward()
+  await page.keyboard.press('Escape')
+  await expect(pocket).toBeFocused()
+  expect(param(page)).toBeNull()
+  expect(param(page, 'ref')).toBe('bio')
+  await expect(page.locator('.book-tab')).toHaveCount(4)
+})
+
+test('nested collection details retain filtered order, scroll, focus and book anchor throughout URL history', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('group', { name: 'Notebook spreads' }).getByRole('button').nth(3).click()
+  const anchor = await position(page).getAttribute('data-position')
+  const length = await page.evaluate(() => history.length)
+  await tab(page, 'All Works').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Drawings', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Medium', exact: true }).selectOption('pencil')
+  await page.getByRole('combobox', { name: 'Year', exact: true }).selectOption('2020')
+  await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption('oldest')
+  const origin = page.locator('[data-index-artwork="bust-sketch-2"]')
+  await origin.scrollIntoViewIfNeeded()
+  const scroll = await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)
+  await origin.click()
+  expect(param(page)).toBe('all-works')
+  await expect.poll(() => param(page, 'artwork')).toBe('bust-sketch-2')
+  await page.getByRole('button', { name: 'Next artwork', exact: true }).click()
+  await expect.poll(() => param(page, 'artwork')).toBe('car-sketch')
+  expect(await page.evaluate(() => history.length)).toBe(length + 2)
+  await page.reload()
+  await page.getByRole('button', { name: 'Back to All Works', exact: false }).click()
+  await expect(origin).toBeFocused()
+  expect(param(page)).toBe('all-works')
+  expect(param(page, 'artwork')).toBeNull()
+  expect(await page.locator('.collection-scroll').evaluate((element) => element.scrollTop)).toBeCloseTo(scroll, 0)
+  await expect(page.getByRole('combobox', { name: 'Order', exact: true })).toHaveValue('oldest')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(position(page)).toHaveAttribute('data-position', anchor!)
+  expect(param(page)).toBe('paintings')
+  await page.goForward()
+  await expect(dialog.getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Year', exact: true })).toHaveValue('2020')
+  await page.goForward()
+  await expect(dialog.getByRole('heading', { name: 'Car Sketch', exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(origin).toBeFocused()
+})
+
+for (const id of ['balance', 'sketch-portrait-study']) {
+  test(`a copied All Works artwork URL retains gallery navigation for ${id}`, async ({ page }) => {
+    await page.goto(`/?view=all-works&artwork=${id}&ref=share`)
+    const artwork = artworks.find((artwork) => artwork.id === id)!
+    await expect(page.getByRole('heading', { name: artwork.title, exact: true })).toBeVisible()
+    await expect(page.locator('.artwork-navigation > span')).toContainText('/ 24')
+    const length = await page.evaluate(() => history.length)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: artwork.title, exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator(`[data-index-artwork="${id}"]`)).toBeFocused()
+    expect(param(page)).toBe('all-works')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).not.toBeVisible()
+    await expect(tab(page, 'All Works')).toBeFocused()
+    await expect(position(page)).toHaveAttribute('data-position', 'welcome')
+    expect(param(page)).toBeNull()
+    expect(await page.evaluate(() => history.length)).toBe(length)
+  })
+}
+
+test('copied homepage artwork URLs keep the three featured works while legacy links retain section order', async ({ page }) => {
+  await page.goto('/?view=home&artwork=balance')
+  for (let index = 0; index < featuredArtworkIds.length; index++) {
+    await expect.poll(() => param(page, 'artwork')).toBe(featuredArtworkIds[index])
+    await expect(page.locator('.artwork-navigation > span')).toHaveText(`0${index + 1} / 03`)
+    if (index < featuredArtworkIds.length - 1) await page.getByRole('button', { name: 'Next artwork', exact: true }).click()
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(position(page)).toHaveAttribute('data-position', 'welcome')
+  expect(param(page)).toBeNull()
+  await page.goto('/?artwork=balance')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(param(page)).toBe('sketches')
+  await page.keyboard.press('Escape')
+  await expect(position(page)).toHaveAttribute('data-position', 'balance')
+})
+
+test('unknown views recover to Home and routing retains a deployment prefix, other parameters and hashes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?view=unknown&artwork=balance&ref=bad')
+  await expect(tab(page, 'Home')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  expect(param(page)).toBeNull()
+  expect(param(page, 'artwork')).toBeNull()
+  expect(param(page, 'ref')).toBe('bad')
+  await page.goto('/portfolio/?view=paintings&ref=resume#notebook')
+  await expect(position(page)).toHaveAttribute('data-position', first('paintings'))
+  await tab(page, 'Sketches').click()
+  expect(new URL(page.url()).pathname).toBe('/portfolio/')
+  expect(param(page)).toBe('sketches')
+  await tab(page, 'All Works').click()
+  await page.locator('[data-index-artwork="balance"]').click()
+  expect(new URL(page.url()).pathname).toBe('/portfolio/')
+  expect(param(page)).toBe('all-works')
+  expect(param(page, 'ref')).toBe('resume')
+  expect(new URL(page.url()).hash).toBe('#notebook')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'All works', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tab(page, 'All Works')).toBeFocused()
+  expect(param(page)).toBe('sketches')
+  expect(new URL(page.url()).pathname).toBe('/portfolio/')
+})
+
+test('URLs wait for confirmed turns and cancelled jumps do not add a destination entry', async ({ page }) => {
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (this.matches('.turn-leaf, .turn-shading')) animation.pause()
+      return animation
+    }
+  })
+  await page.goto('/')
+  const length = await page.evaluate(() => history.length)
+  await tab(page, 'Sketches').click()
+  await expect(page.locator('.turn-leaf')).toHaveCount(spreads.findIndex((spread) => spread.section === 'sketches'))
+  expect(param(page)).toBeNull()
+  expect(await page.evaluate(() => history.length)).toBe(length)
+  await tab(page, 'All Works').click()
+  await expect(page.locator('.turn-leaf')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(tab(page, 'Home')).toHaveAttribute('aria-current', 'page')
+  await tab(page, 'Paintings').click()
+  await page.locator('.book-turn-viewport').evaluate((element) => element.getAnimations({ subtree: true }).forEach((animation) => animation.finish()))
+  await expect.poll(() => param(page)).toBe('paintings')
+  await expect(tab(page, 'Paintings')).toHaveAttribute('aria-current', 'page')
+})

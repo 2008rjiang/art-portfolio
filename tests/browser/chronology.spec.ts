@@ -13,7 +13,7 @@ const drawings = chronologicalArtworks(primary.filter((artwork) => artwork.secti
 test('notebook chronology continues across spreads in visible reading order with readable typography', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'All works', exact: true })).toHaveText('All works')
+  await expect(page.getByRole('button', { name: 'All Works', exact: true })).toHaveText('All Works')
   await expect(page.locator('.reading-hint')).toHaveText('Scroll sideways or use the arrows.')
   const visited: string[] = []
   for (let index = 1; index < spreads.length; index++) {
@@ -39,8 +39,8 @@ test('notebook chronology continues across spreads in visible reading order with
   expect(visited).toEqual([...paintings, ...drawings])
   expect(new Set(visited).size).toBe(primary.length)
   await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Drawings', exact: true })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('button', { name: 'Sketches', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sketches', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('button', { name: 'Drawings', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Paintings', exact: true }).click()
   const origin = page.locator(`.book-surface [data-artwork-id="${paintings[0]}"]`)
   await origin.click()
@@ -58,7 +58,7 @@ test('gallery featured default and mixed-media filtering remain independent of b
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.getByRole('button', { name: 'Paintings', exact: true }).click()
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   const dialog = page.getByRole('dialog')
   const entries = page.locator('[data-index-artwork]')
   const ids = () => entries.evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.indexArtwork))
@@ -99,7 +99,7 @@ test('gallery featured default and mixed-media filtering remain independent of b
 
 test('viewer allocates compact metadata space and accommodates long existing material without losing fit or return state', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'All works', exact: true }).click()
+  await page.getByRole('button', { name: 'All Works', exact: true }).click()
   await page.locator('[data-index-artwork="fleeting-eternity"]').click()
   await expect(page.locator('.viewer-compact')).toBeVisible()
   const compactWidth = (await page.locator('.viewer-information').boundingBox())!.width

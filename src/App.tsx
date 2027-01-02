@@ -63,19 +63,16 @@ export default function App() {
     <a className="skip-link" href="#sketchbook">Skip to sketchbook</a>
     <header className="desk-header">
       <span className="desk-label">RJ <span aria-hidden="true">/</span> SELECTED ARTWORK</span>
-      <nav className="top-navigation" aria-label="Main navigation">
-        <button className="home-link" data-all-works-trigger aria-haspopup="dialog" onClick={(event) => {
-          returnFocus.current = event.currentTarget
-          engine.current?.cancelPendingTurn()
-          overlayDispatch({ type: 'collection' }, { kind: 'collection' })
-        }}>All works</button>
-      </nav>
     </header>
     <main className="book-area" id="sketchbook" tabIndex={-1} aria-label={`${site.name}’s art portfolio`}>
       <div className="book-stage">
         <div className="book-shell" data-position={position} data-reading-mode={mode}>
           <BookEngine ref={engine} position={position} mode={mode} onConfirm={setPosition} onBusyChange={setBusy} onSelect={selectSection} paused={overlayOpen} />
-          <BookTabs section={view.section} onSelect={selectSection} />
+          <BookTabs section={view.section} onSelect={selectSection} collectionOpen={overlay.view === 'collection' || overlay.view === 'detail' && overlay.returnTo.view === 'collection'} onOpenCollection={(opener) => {
+            returnFocus.current = opener
+            engine.current?.cancelPendingTurn()
+            overlayDispatch({ type: 'collection' }, { kind: 'collection' })
+          }} />
         </div>
       </div>
       <nav className="reading-controls" aria-label="Book navigation">

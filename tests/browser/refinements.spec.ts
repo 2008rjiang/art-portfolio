@@ -39,7 +39,7 @@ for (const width of [1440, 390, 320]) {
     await card.hover()
     expect((await card.boundingBox())!.y).toBeLessThan(rest.y - 7)
     await page.mouse.move(0, 0)
-    await page.getByRole('button', { name: 'All works', exact: true }).focus()
+    await page.locator('.skip-link').focus()
     await page.keyboard.press('Tab')
     await expect(card).toBeFocused()
     expect((await card.boundingBox())!.y).toBeLessThan(rest.y - 7)
@@ -60,7 +60,7 @@ test('stationary bookmark has consistent depth through forward/backward, section
   for (const [name, target, time] of [
     ['forward', 'Next page', 60],
     ['backward', 'Previous page', 600],
-    ['section', 'Drawings', 60],
+    ['section', 'Sketches', 60],
     ['progress', `Go to spread 2 of ${spreads.length}:`, 600],
   ] as const) {
     await page.getByRole('button', { name: target, exact: !target.startsWith('Go to') }).click()
@@ -126,7 +126,7 @@ for (const width of [1440, 1024, 390, 320]) {
   test(`All works has consistent natural-ratio spacing across filters and incomplete rows at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
-    await page.getByRole('button', { name: 'All works', exact: true }).click()
+    await page.getByRole('button', { name: 'All Works', exact: true }).click()
     const dialog = page.getByRole('dialog')
     for (const section of ['All', 'Paintings', 'Drawings', 'Filtered']) {
       if (section === 'Filtered') {
